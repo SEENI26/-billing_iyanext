@@ -7,13 +7,12 @@ use App\Modules\IndustryConfig\Models\FieldDefinition;
 use App\Modules\IndustryConfig\Models\Industry;
 use App\Modules\IndustryConfig\Models\Module;
 use App\Modules\IndustryConfig\Models\Plan;
-use App\Modules\Tenancy\Models\Tenant;
 use Database\Seeders\CatalogueSeeder;
 use Symfony\Component\Finder\Finder;
 
 beforeEach(function () {
     $this->seed(CatalogueSeeder::class);
-    $this->config = fn (string $industry, array $o = []) => app(ConfigResolver::class)->for(Tenant::find(registerBusiness($industry, $o)->tenant_id));
+    $this->config = fn (string $industry, array $o = []) => app(ConfigResolver::class)->for(tenantOf(registerBusiness($industry, $o)));
     $this->labels = fn ($config, string $type = 'tax_invoice') => array_column($config->forPermissions([])['document_columns'][$type], 'label');
     $this->keys = fn ($config, string $entity = 'product') => array_column($config->fields[$entity], 'key');
 });
@@ -38,7 +37,7 @@ it('gives each industry its own fields and nothing irrelevant', function () {
 });
 
 it('resolves every seeded industry, in English and Tamil', function () {
-    expect(Industry::count())->toBe(16);
+    expect(Industry::count())->toBe(17);
     foreach (Industry::pluck('key') as $key) {
         $config = ($this->config)($key)->forPermissions(app(Catalogue::class)->permissionKeys());
         $labelled = [...$config['menu'], ...array_merge(...array_values($config['fields'])), ...$config['document_columns']['tax_invoice'], ...$config['widgets']];
@@ -61,7 +60,7 @@ it('offers E-Way Bills only with a GSTIN', function () {
 });
 
 it('drops a module the plan leaves out, and one switched off for everyone', function () {
-    $tenant = Tenant::find(registerBusiness('solar')->tenant_id);
+    $tenant = tenantOf(registerBusiness('solar'));
     $resolver = app(ConfigResolver::class);
     expect($resolver->for($tenant)->hasModule('warranty'))->toBeTrue();
 
@@ -70,15 +69,15 @@ it('drops a module the plan leaves out, and one switched off for everyone', func
     expect($resolver->for($tenant)->hasModule('warranty'))->toBeFalse();
 
     $basic = Plan::create(['key' => 'basic', 'name' => 'Basic', 'includes_all_modules' => false]);
-    $basic->modules()->attach(Module::where('key', 'tech_specs')->value('id'));
-    $tenant->update(['plan_id' => $basic->id, 'config_version' => 2]);
+    $basic->modules()->attach(Module::whereIn('key', ['products', 'customers', 'sales', 'tech_specs'])->pluck('id'));
+    subscribe($tenant, ['plan_id' => $basic->id]);
     expect($resolver->for($tenant)->modules)->toContain('tech_specs', 'sales')->not->toContain('installation');
 });
 
 it('keeps platform edits when the catalogue is loaded again', function () {
     Industry::where('key', 'solar')->update(['name' => 'Solar Dealers']);
     $this->seed(CatalogueSeeder::class);
-    expect(Industry::where('key', 'solar')->value('name'))->toBe('Solar Dealers')->and(Industry::count())->toBe(16);
+    expect(Industry::where('key', 'solar')->value('name'))->toBe('Solar Dealers')->and(Industry::count())->toBe(17);
 });
 
 it('adds a new field to a module that is already installed and keeps console edits', function () {

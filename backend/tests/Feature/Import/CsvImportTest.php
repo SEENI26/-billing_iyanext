@@ -5,7 +5,6 @@ use App\Modules\Import\ImportRun;
 use App\Modules\Import\ProcessImport;
 use App\Modules\Parties\Models\Customer;
 use App\Modules\Stock\Models\StockMovement;
-use App\Modules\Tenancy\Models\Tenant;
 use Database\Seeders\CatalogueSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
@@ -16,7 +15,7 @@ beforeEach(function () {
     $this->seed(CatalogueSeeder::class);
     Storage::fake('local');
     $this->owner = registerBusiness('grocery');
-    $this->tenant = Tenant::find($this->owner->tenant_id);
+    $this->tenant = tenantOf($this->owner);
     $this->actingAs($this->owner);
     $this->send = fn (string $text, string $kind = 'products') => $this->post('/api/v1/imports', ['kind' => $kind, 'file' => UploadedFile::fake()->createWithContent('list.csv', $text)], ['Accept' => 'application/json']);
     $this->run = fn (string $text, string $kind = 'products') => ($this->send)($text, $kind)->assertCreated()->json('data');

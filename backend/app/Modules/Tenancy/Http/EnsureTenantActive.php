@@ -2,25 +2,20 @@
 
 namespace App\Modules\Tenancy\Http;
 
+use App\Modules\Tenancy\BusinessAccess;
 use App\Modules\Tenancy\TenantContext;
-use App\Modules\Tenancy\TenantStatus;
-use App\Support\ApiProblem;
 use Closure;
 use Illuminate\Http\Request;
 
+/** On every request, so a suspended or expired business is shut out of the API at once. */
 class EnsureTenantActive
 {
-    public function __construct(private TenantContext $context) {}
+    public function __construct(private TenantContext $context, private BusinessAccess $access) {}
 
     public function handle(Request $request, Closure $next): mixed
     {
-        $tenant = $this->context->get();
-
-        if (! $tenant->status->canUseApp()) {
-            throw new ApiProblem('tenant_suspended', __('This business account is not active. Please contact support.'), 403);
-        }
-        if ($tenant->status === TenantStatus::Trial && $tenant->trial_ends_at?->isPast()) {
-            throw new ApiProblem('trial_ended', __('Your trial has ended. Your data is safe. Please contact us to continue.'), 403);
+        if ($problem = $this->access->problem($this->context->get())) {
+            throw $problem;
         }
 
         return $next($request);

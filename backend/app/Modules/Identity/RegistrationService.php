@@ -9,6 +9,7 @@ use App\Modules\IndustryConfig\Models\Industry;
 use App\Modules\IndustryConfig\Models\Plan;
 use App\Modules\IndustryConfig\Models\TenantModule;
 use App\Modules\IndustryConfig\Models\TenantSetting;
+use App\Modules\Subscription\SubscriptionService;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\TenantContext;
 use App\Modules\Tenancy\TenantStatus;
@@ -19,7 +20,7 @@ use Illuminate\Validation\ValidationException;
 /** Creates a business and its owner, whole or not at all. */
 class RegistrationService
 {
-    public function __construct(private TenantContext $context) {}
+    public function __construct(private TenantContext $context, private SubscriptionService $subscriptions) {}
 
     public function register(array $data): User
     {
@@ -30,9 +31,12 @@ class RegistrationService
 
                 $tenant = Tenant::create([
                     ...array_intersect_key($data, array_flip(['business_name', 'owner_name', 'mobile', 'email', 'address', 'state_id', 'district', 'pin_code', 'gst_status', 'gstin', 'financial_year_start_month', 'language'])),
-                    'industry_id' => $industry->id, 'plan_id' => $plan->id,
-                    'status' => TenantStatus::Trial, 'trial_ends_at' => now()->addDays($plan->trial_days),
+                    'industry_id' => $industry->id,
+                    'status' => TenantStatus::Active, 'activated_at' => now(),
                 ]);
+
+                $this->subscriptions->set($tenant, ['plan_id' => $plan->id, 'trial_days' => $plan->trial_days]);
+                $this->subscriptions->start($tenant);
 
                 return $this->context->run($tenant, function () use ($data, $industry) {
                     // A copy, so later edits to the industry do not change this business.

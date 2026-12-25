@@ -1,13 +1,12 @@
 <?php
 
 use App\Modules\Stock\Models\StockMovement;
-use App\Modules\Tenancy\Models\Tenant;
 use Database\Seeders\CatalogueSeeder;
 
 beforeEach(function () {
     $this->seed(CatalogueSeeder::class);
     $this->owner = registerBusiness('grocery');
-    $this->tenant = Tenant::find($this->owner->tenant_id);
+    $this->tenant = tenantOf($this->owner);
     $this->actingAs($this->owner);
     $this->add = fn (array $values) => $this->postJson('/api/v1/products', $values + ['name' => 'Rice', 'unit' => 'Kg', 'selling_price' => '60'])->assertCreated()->json('data.id');
     $this->base = ['name' => 'Rice', 'unit' => 'Kg', 'selling_price' => '60'];

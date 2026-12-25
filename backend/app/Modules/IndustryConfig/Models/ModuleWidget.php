@@ -11,4 +11,9 @@ class ModuleWidget extends Model
     protected $table = 'module_widgets';
 
     protected $guarded = ['id'];
+
+    protected function casts(): array
+    {
+        return ['is_standard' => 'boolean'];
+    }
 }

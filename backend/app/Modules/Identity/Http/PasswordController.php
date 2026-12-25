@@ -2,9 +2,9 @@
 
 namespace App\Modules\Identity\Http;
 
+use App\Modules\Identity\IdentityLookup;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\SessionManager;
-use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,7 +15,7 @@ use Illuminate\Validation\ValidationException;
 
 class PasswordController
 {
-    public function __construct(private SessionManager $sessions, private TenantContext $context) {}
+    public function __construct(private SessionManager $sessions, private IdentityLookup $identity) {}
 
     public function forgot(Request $request): JsonResponse
     {
@@ -32,7 +32,7 @@ class PasswordController
         $data['email'] = mb_strtolower($data['email']);
 
         $status = Password::reset($data + ['password_confirmation' => $request->input('password_confirmation')], function (User $user, string $password) {
-            $this->context->run(Tenant::findOrFail($user->tenant_id), fn () => $this->store($user, $password));
+            $this->identity->asMember($user, fn () => $this->store($user, $password));
             $this->sessions->endAll($user);
         });
 
@@ -43,13 +43,13 @@ class PasswordController
         return new JsonResponse(['message' => __('Your password has been changed. Please sign in.')]);
     }
 
-    public function change(Request $request): JsonResponse
+    public function change(Request $request, TenantContext $context): JsonResponse
     {
         $data = $request->validate(['current_password' => ['required', 'current_password:web'], 'password' => ['required', 'confirmed', 'different:current_password', PasswordRule::defaults()]]);
         $this->store($request->user(), $data['password']);
         $this->sessions->endAll($request->user(), exceptId: $request->session()->getId());
 
-        return new JsonResponse(['data' => UserPayload::for($request->user())]);
+        return new JsonResponse(['data' => UserPayload::for($request->user(), $this->identity->businessesOf($request->user()), $context->get())]);
     }
 
     private function store(User $user, string $password): void

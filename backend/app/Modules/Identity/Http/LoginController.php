@@ -2,8 +2,11 @@
 
 namespace App\Modules\Identity\Http;
 
+use App\Modules\Identity\BusinessChoice;
 use App\Modules\Identity\IdentityLookup;
 use App\Modules\Identity\LoginRecorder;
+use App\Modules\Identity\Models\User;
+use App\Modules\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -17,7 +20,7 @@ class LoginController
 {
     private const MAX_ATTEMPTS = 5;
 
-    public function __construct(private IdentityLookup $identity, private LoginRecorder $logins) {}
+    public function __construct(private IdentityLookup $identity, private LoginRecorder $logins, private BusinessChoice $choice, private TenantContext $context) {}
 
     public function login(Request $request): JsonResponse
     {
@@ -30,7 +33,7 @@ class LoginController
 
         if (RateLimiter::tooManyAttempts($key, self::MAX_ATTEMPTS)) {
             if ($user) {
-                $this->logins->record($user, 'locked', $request);
+                $this->recordEverywhere($user, 'locked', $request);
             }
             throw new TooManyRequestsHttpException(RateLimiter::availableIn($key));
         }
@@ -38,20 +41,28 @@ class LoginController
         // Hash even when there is no such person, so timing does not reveal it.
         $valid = Hash::check($data['password'], $user?->password ?? '$2y$12$abcdefghijklmnopqrstuuW2kq0jHq6r5yXkS0sJ0eQXcQ1m1m1m2');
 
-        if (! $user || ! $valid || ! $user->is_active) {
+        $businesses = $user && $valid ? $this->identity->businessesOf($user) : collect();
+        if ($businesses->isEmpty()) {
             RateLimiter::hit($key);
             if ($user) {
-                $this->logins->record($user, 'failed', $request);
+                $this->recordEverywhere($user, 'failed', $request);
             }
             throw ValidationException::withMessages(['login' => __('The sign-in details are not correct.')]);
         }
 
         RateLimiter::clear($key);
+        app()->setLocale($user->language);
+        $this->choice->mustHaveOneOpen($businesses);
         Auth::guard('web')->login($user, $data['remember'] ?? false);
         $request->session()->regenerate();
-        $this->logins->record($user, 'success', $request);
+        // A choice made by whoever used this browser before does not count.
+        $this->choice->forget($request->session());
+        $business = $this->choice->among($businesses, $request->session());
+        if ($business) {
+            $this->logins->record($user, $business, 'success', $request);
+        }
 
-        return new JsonResponse(['data' => UserPayload::for($user)]);
+        return new JsonResponse(['data' => UserPayload::for($user, $businesses, $business)]);
     }
 
     public function logout(Request $request): JsonResponse
@@ -65,7 +76,15 @@ class LoginController
 
     public function me(Request $request): JsonResponse
     {
-        return new JsonResponse(['data' => UserPayload::for($request->user())]);
+        return new JsonResponse(['data' => UserPayload::for($request->user(), $this->identity->businessesOf($request->user()), $this->context->get())]);
+    }
+
+    /** An attempt on the person's account concerns every business they work in. */
+    private function recordEverywhere(User $user, string $outcome, Request $request): void
+    {
+        foreach ($this->identity->businessesOf($user) as $business) {
+            $this->logins->record($user, $business, $outcome, $request);
+        }
     }
 
     /** A person's own language, which is not a staff-management change. */

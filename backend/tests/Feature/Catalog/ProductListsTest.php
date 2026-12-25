@@ -1,13 +1,12 @@
 <?php
 
 use App\Modules\Catalog\Models\Product;
-use App\Modules\Tenancy\Models\Tenant;
 use Database\Seeders\CatalogueSeeder;
 
 beforeEach(function () {
     $this->seed(CatalogueSeeder::class);
     $this->owner = registerBusiness('stationery');
-    $this->tenant = Tenant::find($this->owner->tenant_id);
+    $this->tenant = tenantOf($this->owner);
     $this->actingAs($this->owner);
     $this->add = fn (array $values) => $this->postJson('/api/v1/products', $values + ['name' => 'Pen', 'unit' => 'Nos', 'selling_price' => '10']);
     $this->lists = fn () => $this->getJson('/api/v1/product-lists')->assertOk()->json('data');

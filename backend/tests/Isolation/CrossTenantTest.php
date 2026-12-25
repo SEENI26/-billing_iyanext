@@ -3,13 +3,13 @@
 use App\Modules\Access\Models\Role;
 use App\Modules\Audit\Models\LoginEvent;
 use App\Modules\Catalog\ProductService;
+use App\Modules\Identity\Models\Invitation;
 use App\Modules\Identity\Models\Session;
 use App\Modules\Import\ImportRun;
 use App\Modules\IndustryConfig\Models\TenantCustomField;
 use App\Modules\IndustryConfig\Models\TenantSetting;
 use App\Modules\Parties\PartyService;
 use App\Modules\Stock\Models\StockAdjustment;
-use App\Modules\Tenancy\Models\Tenant;
 use Database\Seeders\CatalogueSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -24,7 +24,7 @@ beforeEach(function () {
     Storage::fake('local');
     $this->a = registerBusiness('medical');
     $owner = registerBusiness('medical', ['business_name' => MARK, 'owner_name' => MARK, 'address' => MARK]);
-    $tenant = Tenant::find($owner->tenant_id);
+    $tenant = tenantOf($owner);
     $tenant->update(['logo_path' => 'tenants/'.$tenant->id.'/logo.png']);
     Storage::disk('local')->put($tenant->logo_path, MARK);
     Session::create(['id' => MARK, 'user_id' => $owner->id, 'payload' => '', 'last_activity' => time()]);
@@ -35,6 +35,7 @@ beforeEach(function () {
         return (object) [
             'tenant' => $tenant->id, 'user' => $owner->id, 'session' => MARK,
             'role' => Role::create(['key' => 'mark', 'name' => MARK, 'permissions' => []])->id,
+            'invitation' => Invitation::create(['name' => MARK, 'email' => 'mark@other.test'])->id,
             'field' => TenantCustomField::create(['entity' => 'product', 'key' => 'mark', 'type' => 'text', 'label' => MARK, 'label_ta' => MARK])->id,
             'customer' => app(PartyService::class)->save('customer', null, ['name' => MARK], $owner)->id,
             'supplier' => app(PartyService::class)->save('supplier', null, ['name' => MARK], $owner)->id,

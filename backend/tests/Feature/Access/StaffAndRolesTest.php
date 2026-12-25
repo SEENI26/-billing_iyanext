@@ -5,14 +5,12 @@ use App\Modules\Access\PermissionChecker;
 use App\Modules\Audit\Models\AuditLog;
 use App\Modules\Identity\Models\Session;
 use App\Modules\Identity\Models\User;
-use App\Modules\IndustryConfig\Models\Plan;
-use App\Modules\Tenancy\Models\Tenant;
 use Database\Seeders\CatalogueSeeder;
 
 beforeEach(function () {
     $this->seed(CatalogueSeeder::class);
     $this->owner = registerBusiness('grocery');
-    $this->tenant = Tenant::find($this->owner->tenant_id);
+    $this->tenant = tenantOf($this->owner);
     $this->role = fn (string $key) => asTenant($this->tenant, fn () => Role::where('key', $key)->sole());
     $this->hire = function (string $role, array $o = []) {
         $user = makeUser($this->tenant, $o);
@@ -101,15 +99,15 @@ it('ends sessions on deactivation and honours the plan\'s user limit', function 
     $this->patchJson("/api/v1/staff/{$cashier->id}", ['is_active' => false])->assertOk();
     expect(Session::count())->toBe(0);
 
-    Plan::query()->update(['user_limit' => 1]);
+    subscribe($this->tenant, ['limits' => ['users' => 1]]);
     $this->patchJson("/api/v1/staff/{$cashier->id}", ['is_active' => true])->assertUnprocessable()->assertJsonPath('code', 'user_limit_reached');
     $this->postJson('/api/v1/staff', ['name' => 'X', 'email' => 'x@x.test', 'password' => 'Temp1234', 'role_id' => ($this->role)('cashier')->id])->assertUnprocessable();
 });
 
 it('keeps the activity log unchangeable and readable by the owner', function () {
     $this->actingAs($this->owner);
-    $this->putJson('/api/v1/settings/modules/counter_pos', ['enabled' => false])->assertNoContent();
-    $this->getJson('/api/v1/activity')->assertOk()->assertJsonPath('data.0.action', 'module.disabled')->assertJsonPath('data.0.actor_name', 'Kavitha');
+    $this->postJson('/api/v1/roles', ['name' => 'Packer', 'permissions' => []])->assertCreated();
+    $this->getJson('/api/v1/activity')->assertOk()->assertJsonPath('data.0.action', 'role.created')->assertJsonPath('data.0.actor_name', 'Kavitha');
     $this->getJson('/api/v1/login-history')->assertOk();
     asTenant($this->tenant, function () {
         $entry = AuditLog::first();

@@ -3,9 +3,9 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api, read } from '../api'
-import { Loaded, STATUS, type Status, StatusTag, Table, When } from './parts'
+import { Loaded, STATE, type State, StateTag, Table, When } from './parts'
 
-interface Row { id: number; public_code: string; business_name: string; owner_name: string; mobile: string; email: string; district: string; status: Status; trial_ends_at: string | null; created_at: string; industry: string; plan: string; users_count: number }
+interface Row { id: number; business_code: string; public_code: string; business_name: string; owner_name: string; mobile: string; email: string; district: string; state: State; ends_on: string | null; created_at: string; industry: string | null; plan: string | null; users_count: number; modules_count: number }
 
 export function Businesses() {
   const [params, setParams] = useSearchParams()
@@ -24,19 +24,19 @@ export function Businesses() {
     <>
       <PageTitle>Businesses</PageTitle>
       <div className="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Field label="Search">{(p) => <input {...p} type="search" className="control" placeholder="Name, mobile, email or code" value={q} onChange={(e) => setQ(e.target.value)} />}</Field>
-        {pick('Status', 'status', Object.entries(STATUS))}
+        <Field label="Search">{(p) => <input {...p} type="search" className="control" placeholder="Name, mobile, email, GSTIN or ID" value={q} onChange={(e) => setQ(e.target.value)} />}</Field>
+        {pick('Status', 'state', [...Object.entries(STATE), ['ending_soon', 'Ending soon']])}
         {pick('Industry', 'industry_id', (industries.data ?? []).map((i) => [String(i.id), i.name]))}
         {pick('Plan', 'plan_id', (plans.data ?? []).map((i) => [String(i.id), i.name]))}
       </div>
       <Loaded query={list}>{({ data, meta }) => data.length === 0 ? <p className="py-6 text-soft">No business matches.</p> : (
         <>
-          <Table label="Businesses" head={['Business', 'Industry', 'Plan', 'Users', 'Joined', 'Status']}>
+          <Table label="Businesses" head={['Business', 'Tenant ID', 'Industry', 'Plan', 'Ends', 'Users', 'Modules', 'Registered', 'Status']}>
             {data.map((b) => (
               <tr key={b.id}>
                 <td className="min-w-52"><Link to={`/businesses/${b.id}`} className="font-semibold text-carbon underline underline-offset-4">{b.business_name}</Link><p className="text-soft">{b.owner_name}, {b.district}</p></td>
-                <td>{b.industry}</td><td>{b.plan}</td><td className="figures">{b.users_count}</td><td><When at={b.created_at} /></td>
-                <td><StatusTag status={b.status} />{b.status === 'trial' && b.trial_ends_at && <p className="mt-1 text-soft">until <When at={b.trial_ends_at} /></p>}</td>
+                <td className="figures">{b.business_code}</td><td>{b.industry ?? 'Not chosen'}</td><td>{b.plan ?? 'None'}</td><td>{b.ends_on ? <When at={b.ends_on} /> : 'No end'}</td>
+                <td className="figures">{b.users_count}</td><td className="figures">{b.modules_count}</td><td><When at={b.created_at} /></td><td><StateTag state={b.state} /></td>
               </tr>
             ))}
           </Table>

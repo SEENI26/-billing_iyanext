@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Request;
 
 class AuditLogger
 {
-    private const SECRET = ['password', 'remember_token', 'token', 'secret', 'totp_secret'];
+    private const SECRET = ['password', 'remember_token', 'token', 'token_hash', 'secret', 'totp_secret'];
 
     /** Records an action in the current business's activity log. */
     public function record(string $action, ?Model $entity = null, array $before = [], array $after = []): void

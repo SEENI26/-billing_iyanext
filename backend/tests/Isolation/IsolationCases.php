@@ -18,6 +18,8 @@ class IsolationCases
             'auth.sessions.destroy' => ['DELETE', "auth/sessions/{$b->session}"],
             'roles.update' => ['PUT', "roles/{$b->role}", ['name' => 'Taken', 'permissions' => []]],
             'roles.destroy' => ['DELETE', "roles/{$b->role}"],
+            'invitations.resend' => ['POST', "invitations/{$b->invitation}/resend"],
+            'invitations.revoke' => ['DELETE', "invitations/{$b->invitation}"],
             'staff.update' => ['PATCH', "staff/{$b->user}", ['name' => 'Taken']],
             'staff.reset-password' => ['POST', "staff/{$b->user}/reset-password", ['password' => 'Taken12345']],
             'staff.end-sessions' => ['DELETE', "staff/{$b->user}/sessions"],
@@ -59,6 +61,9 @@ class IsolationCases
             'permissions.index' => ['GET', 'permissions'],
             'roles.index' => ['GET', 'roles'],
             'roles.store' => ['POST', 'roles', ['name' => 'Mine', 'permissions' => [], 'tenant_id' => $b->tenant]],
+            'invitations.index' => ['GET', 'invitations'],
+            // B's role must be refused, not used.
+            'invitations.store' => ['POST', 'invitations', ['name' => 'X', 'email' => 'x@a.test', 'role_id' => $b->role], 422],
             'staff.index' => ['GET', 'staff'],
             // B's role must be refused, not used.
             'staff.store' => ['POST', 'staff', ['name' => 'X', 'email' => 'x@a.test', 'password' => 'Temp12345', 'role_id' => $b->role], 422],
@@ -72,7 +77,6 @@ class IsolationCases
             'settings.invoice.show' => ['GET', 'settings/invoice'],
             'settings.invoice.update' => ['PUT', 'settings/invoice', ['terms' => 'Mine', 'tenant_id' => $b->tenant]],
             'settings.modules.index' => ['GET', 'settings/modules'],
-            'settings.modules.update' => ['PUT', 'settings/modules/medicine', ['enabled' => false]],
             // Searching for B's own words finds nothing.
             'customers.index' => ['GET', 'customers?q=ZZOTHER'],
             'customers.store' => ['POST', 'customers', ['name' => 'Mine', 'tenant_id' => $b->tenant, 'id' => $b->customer]],

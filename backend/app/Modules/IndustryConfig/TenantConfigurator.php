@@ -4,6 +4,7 @@ namespace App\Modules\IndustryConfig;
 
 use App\Modules\Audit\AuditLogger;
 use App\Modules\IndustryConfig\Models\TenantModule;
+use App\Modules\Subscription\Models\Subscription;
 use App\Modules\Tenancy\TenantContext;
 use App\Support\ApiProblem;
 use Illuminate\Support\Facades\DB;
@@ -13,23 +14,59 @@ class TenantConfigurator
 {
     public function __construct(private TenantContext $context, private Catalogue $catalogue, private AuditLogger $audit) {}
 
-    /** @param  'owner'|'platform'  $by  an owner may use only the modules offered to the business */
-    public function setModule(string $key, bool $on, string $by = 'owner'): void
+    /**
+     * Gives the business exactly these modules, besides the ones that are always on. A module
+     * taken away is only switched off: its records stay, and come back with it.
+     *
+     * @param  list<string>  $keys
+     * @return array{added: list<string>, removed: list<string>}
+     */
+    public function assign(array $keys): array
     {
         $modules = $this->catalogue->modules();
-        $module = $modules[$key] ?? null;
-        $offered = $module && TenantModule::where('module_id', $module['id'])->exists();
-        abort_unless($module && $module['is_active'] && ($by === 'platform' || $module['is_core'] || $offered), 404);
+        $keys = array_values(array_unique(array_filter($keys, fn ($key) => ! ($modules[$key]['is_core'] ?? false))));
+        $this->mustBeAssignable($keys, $modules);
 
-        if ($module['is_core']) {
-            throw new ApiProblem('module_is_core', __('This module is always on.'));
-        }
+        return DB::transaction(function () use ($keys, $modules) {
+            $before = $this->assigned($modules);
+            $change = ['added' => array_values(array_diff($keys, $before)), 'removed' => array_values(array_diff($before, $keys))];
+            foreach (['added' => true, 'removed' => false] as $which => $enabled) {
+                foreach ($change[$which] as $key) {
+                    TenantModule::updateOrCreate(['module_id' => $modules[$key]['id']], ['enabled' => $enabled, 'set_by' => 'platform']);
+                }
+            }
+            if ($change['added'] || $change['removed']) {
+                $this->audit->record('modules.changed', null, array_filter(['removed' => $change['removed']]), array_filter(['added' => $change['added']]));
+                $this->changed();
+            }
 
-        DB::transaction(function () use ($module, $modules, $on, $by) {
-            $on ? $this->turnOn($module, $modules, $by) : $this->turnOff($module, $modules, $by);
-            $this->audit->record($on ? 'module.enabled' : 'module.disabled', null, [], ['module' => $module['key']]);
-            $this->changed();
+            return $change;
         });
+    }
+
+    /**
+     * Adds modules the business has never had, and changes none that it has.
+     * One that needs something the business lacks waits, switched off.
+     *
+     * @param  array<string, bool>  $offer  module key => on by default
+     */
+    public function offer(array $offer): void
+    {
+        $modules = $this->catalogue->modules();
+        $known = TenantModule::pluck('module_id')->all();
+        $new = array_filter($offer, fn ($key) => ! $modules[$key]['is_core'] && ! in_array($modules[$key]['id'], $known), ARRAY_FILTER_USE_KEY);
+        $on = [...$this->assigned($modules), ...array_keys(array_filter($modules, fn ($m) => $m['is_core']))];
+        $wanted = array_keys(array_filter($new));
+        do {
+            $ready = array_filter($wanted, fn ($key) => array_diff($modules[$key]['needs'], $on) === []);
+            $on = [...$on, ...$ready];
+            $wanted = array_diff($wanted, $ready);
+        } while ($ready);
+
+        foreach (array_keys($new) as $key) {
+            TenantModule::create(['module_id' => $modules[$key]['id'], 'enabled' => in_array($key, $on, true), 'set_by' => 'platform']);
+        }
+        $this->changed();
     }
 
     /** Makes every signed-in screen pick up the new configuration. */
@@ -38,35 +75,32 @@ class TenantConfigurator
         $this->context->get()->increment('config_version');
     }
 
-    private function turnOn(array $module, array $modules, string $by): void
+    /** @return list<string> */
+    private function assigned(array $modules): array
     {
-        $plan = $this->catalogue->planModules($this->context->get()->plan_id);
+        $ids = TenantModule::where('enabled', true)->pluck('module_id')->all();
 
-        if (! $module['is_core'] && $plan !== null && ! in_array($module['key'], $plan, true)) {
-            throw new ApiProblem('module_not_in_plan', __(':module is not part of your plan.', ['module' => $this->name($module)]));
-        }
-        if ($module['requires_gstin'] && $this->context->get()->gst_status === 'unregistered') {
-            throw new ApiProblem('module_needs_gstin', __(':module needs a GSTIN. Add it in Business settings first.', ['module' => $this->name($module)]));
-        }
-        foreach ($module['needs'] as $need) {
-            if (! $modules[$need]['is_core']) {
-                $this->turnOn($modules[$need], $modules, $by);
-            }
-        }
-        TenantModule::updateOrCreate(['module_id' => $module['id']], ['enabled' => true, 'set_by' => $by]);
+        return array_keys(array_filter($modules, fn ($m) => ! $m['is_core'] && in_array($m['id'], $ids)));
     }
 
-    private function turnOff(array $module, array $modules, string $by): void
+    /** A module that needs a GSTIN may be given to a business without one: it starts working once there is a GSTIN. */
+    private function mustBeAssignable(array $keys, array $modules): void
     {
-        $enabled = TenantModule::where('enabled', true)->pluck('module_id')->all();
-        $users = array_filter($modules, fn ($m) => in_array($m['id'], $enabled) && in_array($module['key'], $m['needs'], true));
+        $planId = Subscription::where('is_current', true)->value('plan_id');
+        $plan = $planId ? $this->catalogue->planModules($planId) : null;
 
-        if ($users !== []) {
-            throw new ApiProblem('module_in_use', __('Turn off :modules first. It needs :module.', [
-                'modules' => implode(', ', array_map($this->name(...), $users)), 'module' => $this->name($module),
-            ]));
+        foreach ($keys as $key) {
+            if (! ($modules[$key]['is_active'] ?? false)) {
+                throw new ApiProblem('module_unknown', __('There is no module called :module that can be used now.', ['module' => isset($modules[$key]) ? $this->name($modules[$key]) : $key]));
+            }
+            if ($plan !== null && ! in_array($key, $plan, true)) {
+                throw new ApiProblem('module_not_in_plan', __(':module is not part of this plan.', ['module' => $this->name($modules[$key])]));
+            }
+            $missing = array_filter($modules[$key]['needs'], fn ($need) => ! $modules[$need]['is_core'] && ! in_array($need, $keys, true));
+            if ($missing !== []) {
+                throw new ApiProblem('module_needs', __(':module needs :needs.', ['module' => $this->name($modules[$key]), 'needs' => implode(', ', array_map(fn ($need) => $this->name($modules[$need]), $missing))]));
+            }
         }
-        TenantModule::updateOrCreate(['module_id' => $module['id']], ['enabled' => false, 'set_by' => $by]);
     }
 
     private function name(array $module): string

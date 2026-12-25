@@ -47,7 +47,7 @@ class CatalogueController
         }
 
         return $this->save('plan', $plan ?? new Plan, $data, ['modules'], function (Plan $plan) use ($data) {
-            $plan->modules()->sync(Module::whereIn('key', $this->withNeeds($data['modules']))->pluck('id'));
+            $plan->modules()->sync(Module::whereIn('key', $this->catalogue->withNeeds($data['modules']))->pluck('id'));
             if ($plan->is_default) {
                 Plan::whereKeyNot($plan->id)->update(['is_default' => false]);
             }
@@ -73,8 +73,8 @@ class CatalogueController
 
         $modules = array_column($data['modules'], 'on_by_default', 'key');
         // What a default module needs must be on as well.
-        $modules = array_fill_keys($this->withNeeds(array_keys(array_filter($modules))), true) + $modules
-            + array_fill_keys($this->withNeeds(array_keys($modules)), false);
+        $modules = array_fill_keys($this->catalogue->withNeeds(array_keys(array_filter($modules))), true) + $modules
+            + array_fill_keys($this->catalogue->withNeeds(array_keys($modules)), false);
 
         $all = $this->catalogue->modules();
         $usable = array_filter($all, fn ($m) => $m['is_core'] || isset($modules[$m['key']]));
@@ -99,11 +99,7 @@ class CatalogueController
 
         foreach (Tenant::whereIn('id', $ids)->get() as $tenant) {
             $this->audit->onBusiness($tenant, 'industry.update_applied', [], function () use ($industry, $configurator) {
-                $has = TenantModule::pluck('module_id')->all();
-                foreach ($industry->modules->whereNotIn('id', $has) as $module) {
-                    TenantModule::create(['module_id' => $module->id, 'enabled' => (bool) $module->pivot->on_by_default, 'set_by' => 'platform']);
-                }
-                $configurator->changed();
+                $configurator->offer($industry->modules->mapWithKeys(fn ($m) => [$m->key => (bool) $m->pivot->on_by_default])->all());
             });
         }
 
@@ -131,7 +127,7 @@ class CatalogueController
         if ($module?->is_core && ! $data['is_active']) {
             throw ValidationException::withMessages(['is_active' => __('A core module is always on.')]);
         }
-        if ($module && in_array($module->key, $this->withNeeds($data['needs']), true)) {
+        if ($module && in_array($module->key, $this->catalogue->withNeeds($data['needs']), true)) {
             throw ValidationException::withMessages(['needs' => __('Two modules cannot need each other.')]);
         }
         $data = ['description' => $data['description'] ?? '', 'description_ta' => $data['description_ta'] ?? ''] + $data;
@@ -195,17 +191,6 @@ class CatalogueController
         if ($unknown !== []) {
             throw ValidationException::withMessages([$input => __('Not available with these modules: :keys', ['keys' => implode(', ', array_unique($unknown))])]);
         }
-    }
-
-    /** @return list<string> the non-core modules given, and all they need */
-    private function withNeeds(array $keys): array
-    {
-        $all = $this->catalogue->modules();
-        for ($i = 0; $i < count($keys); $i++) {
-            $keys = array_values(array_unique([...$keys, ...array_filter($all[$keys[$i]]['needs'], fn ($n) => ! $all[$n]['is_core'])]));
-        }
-
-        return $keys;
     }
 
     private function save(string $kind, Model $model, array $data, array $relations, ?\Closure $relate, \Closure $payload): JsonResponse

@@ -7,18 +7,29 @@ use App\Modules\IndustryConfig\Catalogue;
 use App\Modules\IndustryConfig\ConfigResolver;
 use App\Modules\IndustryConfig\Models\Industry;
 use App\Modules\IndustryConfig\Models\State;
+use App\Modules\Platform\PlatformSettings;
+use App\Modules\Subscription\SubscriptionService;
+use App\Modules\Tenancy\BusinessAccess;
 use App\Modules\Tenancy\TenantContext;
+use App\Support\Today;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 class ConfigController
 {
-    public function show(Request $request, ConfigResolver $resolver, PermissionChecker $checker, TenantContext $context): JsonResponse
+    public function show(Request $request, ConfigResolver $resolver, PermissionChecker $checker, TenantContext $context, BusinessAccess $access, SubscriptionService $subscriptions, PlatformSettings $settings): JsonResponse
     {
         $tenant = $context->get();
+        $last = $subscriptions->current($tenant)?->lastDay();
+        $left = $last ? (int) Carbon::parse(Today::date())->diffInDays($last) : null;
 
         return new JsonResponse(['data' => $resolver->for($tenant)->forPermissions($checker->for($request->user())) + [
-            'business' => ['name' => $tenant->business_name, 'status' => $tenant->status->value, 'trial_ends_at' => $tenant->trial_ends_at?->toIso8601String(), 'has_logo' => $tenant->logo_path !== null],
+            'business' => [
+                'name' => $tenant->business_name, 'code' => $tenant->business_code, 'has_logo' => $tenant->logo_path !== null,
+                'currency' => $tenant->currency, 'timezone' => $tenant->timezone, 'today' => Today::date(),
+                'status' => $access->state($tenant), 'ends_on' => $last, 'ends_soon' => $left !== null && $left <= $settings->get('expiry_warning_days'),
+            ],
         ]]);
     }
 

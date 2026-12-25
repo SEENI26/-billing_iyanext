@@ -3,11 +3,11 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { api, problemOf, read, useAct } from '../api'
-import { Loaded, type Status, StatusTag, When } from './parts'
+import { Loaded, type State, StateTag, When } from './parts'
 
 interface Detail {
   id: number; public_code: string; business_name: string; owner_name: string; mobile: string; email: string; address: string; district: string; pin_code: string; state: string
-  status: Status; trial_ends_at: string | null; created_at: string; gst_status: string; gstin: string | null; plan_id: number; suspended_at: string | null; suspension_reason: string | null; support_access_enabled: boolean
+  status: State; created_at: string; gst_status: string; gstin: string | null; plan_id: number; suspended_at: string | null; suspension_reason: string | null; support_access_enabled: boolean
   industry: { id: number; name: string }; plan: { id: number; name: string; user_limit: number | null }; users_count: number
   modules: { key: string; name: string; group: string; is_core: boolean; is_active: boolean; chosen: boolean; offered: boolean; working: boolean }[]
 }
@@ -29,10 +29,9 @@ function View({ b }: { b: Detail }) {
   ]
   return (
     <>
-      <PageTitle action={<StatusTag status={b.status} />}>{b.business_name}</PageTitle>
+      <PageTitle action={<StateTag state={b.status} />}>{b.business_name}</PageTitle>
       <div className="space-y-6">
         {b.status === 'suspended' && <Notice tone="bad">Suspended {b.suspended_at && <>on <When at={b.suspended_at} /></>}: {b.suspension_reason}</Notice>}
-        {b.status === 'trial' && b.trial_ends_at && <Notice>The trial runs until <When at={b.trial_ends_at} />.</Notice>}
         {activate.error && <Notice tone="bad">{problemOf(activate.error)}</Notice>}
         <div className="flex flex-wrap gap-3">
           {b.status !== 'active' && <Button busy={activate.isPending} onClick={() => activate.mutate()}>Activate</Button>}

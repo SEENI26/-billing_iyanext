@@ -3,6 +3,7 @@ import QRCode from 'qrcode'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { api, problemOf, queryClient } from '../api'
+import { Brand } from '../App'
 
 export function SignIn() {
   const [needsCode, setNeedsCode] = useState(false)
@@ -20,7 +21,7 @@ export function SignIn() {
   })
   return (
     <div className="min-h-dvh">
-      <header className="bg-ink px-4 py-3 text-lg font-bold text-white [font-stretch:80%] sm:px-8">Iyanext console</header>
+      <header className="bg-ink px-4 text-white sm:px-8"><Brand /></header>
       <main className="mx-auto max-w-md px-4 py-10">
         <h1 className="mb-6 text-3xl">Sign in to the console</h1>
         <Panel>

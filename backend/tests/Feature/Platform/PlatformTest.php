@@ -5,7 +5,6 @@ use App\Modules\Audit\Models\PlatformAuditLog;
 use App\Modules\IndustryConfig\Models\FieldDefinition;
 use App\Modules\IndustryConfig\Models\TenantModule;
 use App\Modules\Platform\Models\PlatformAdmin;
-use App\Modules\Tenancy\Models\Tenant;
 use Database\Seeders\CatalogueSeeder;
 use Illuminate\Support\Facades\Route;
 use PragmaRX\Google2FA\Google2FA;
@@ -14,7 +13,7 @@ beforeEach(function () {
     $this->seed(CatalogueSeeder::class);
     $this->admin = PlatformAdmin::create(['name' => 'Asha', 'email' => 'asha@platform.test', 'password' => 'Platform12345']);
     $this->owner = registerBusiness('medical');
-    $this->tenant = Tenant::find($this->owner->tenant_id);
+    $this->tenant = tenantOf($this->owner);
     $this->asAdmin = fn () => $this->actingAs($this->admin, 'platform');
     $this->url = "/api/v1/platform/businesses/{$this->tenant->id}";
 });
@@ -87,7 +86,7 @@ it('makes the authenticator compulsory in production', function () {
 it('shows only profile, status, plan and counts in the list', function () {
     ($this->asAdmin)();
     $row = $this->getJson('/api/v1/platform/businesses?q='.urlencode($this->tenant->public_code))->assertOk()->assertJsonCount(1, 'data')->json('data.0');
-    expect(array_keys($row))->toEqualCanonicalizing(['id', 'public_code', 'business_name', 'owner_name', 'mobile', 'email', 'district', 'status', 'trial_ends_at', 'created_at', 'industry', 'plan', 'users_count']);
+    expect(array_keys($row))->toEqualCanonicalizing(['id', 'public_code', 'business_name', 'owner_name', 'mobile', 'email', 'district', 'status', 'created_via', 'created_at', 'state', 'ends_on', 'industry', 'plan', 'users_count', 'modules_count', 'business_code']);
     $this->getJson('/api/v1/platform/overview')->assertOk()->assertJsonPath('data.total', 1)->assertJsonCount(30, 'data.sign_ups')->assertJsonPath('data.sign_ups.29.total', 1);
     $this->getJson($this->url)->assertOk()->assertJsonPath('data.users_count', 1);
 });
@@ -106,13 +105,14 @@ it('suspends with a reason, shuts the business out, and lets it back in', functi
 });
 
 it('extends a trial and switches a module on for one business only', function () {
-    $other = Tenant::find(registerBusiness('medical')->tenant_id);
+    $other = tenantOf(registerBusiness('medical'));
     ($this->asAdmin)();
     $this->postJson("$this->url/extend-trial", ['until' => now()->subDay()->toDateString()])->assertUnprocessable();
     $this->postJson("$this->url/extend-trial", ['until' => now()->addDays(40)->toDateString()])->assertNoContent();
-    $this->putJson("$this->url/modules/flavours", ['enabled' => true])->assertNoContent();
-    $has = fn ($t) => asTenant($t, fn () => TenantModule::pluck('module_id'))->count();
-    expect($has($this->tenant))->toBeGreaterThan($has($other));
+    $has = array_column(array_filter($this->getJson($this->url)->json('data.modules'), fn ($m) => $m['chosen'] && ! $m['is_core']), 'key');
+    $this->putJson("$this->url/modules", ['modules' => [...$has, 'flavours']])->assertNoContent();
+    $rows = fn ($t) => asTenant($t, fn () => TenantModule::pluck('module_id'))->count();
+    expect($rows($this->tenant))->toBeGreaterThan($rows($other));
     expect(collect($this->getJson($this->url)->json('data.modules'))->firstWhere('key', 'flavours')['working'])->toBeTrue();
 });
 
@@ -122,7 +122,7 @@ it('limits a business to its plan and keeps one default plan', function () {
     $id = $this->postJson('/api/v1/platform/plans', $plan)->assertCreated()->json('data.id');
     $this->putJson("$this->url/plan", ['plan_id' => $id])->assertNoContent();
     expect(collect($this->getJson($this->url)->json('data.modules'))->firstWhere('key', 'medicine')['working'])->toBeFalse();
-    $standard = $this->tenant->plan_id;
+    $standard = DB::table('plans')->where('key', 'standard')->value('id');
     $this->putJson("/api/v1/platform/plans/$standard", ['name' => 'Standard', 'is_default' => false] + $plan)->assertUnprocessable();
     $this->putJson("/api/v1/platform/plans/$id", ['is_default' => true] + $plan)->assertOk();
     expect(DB::table('plans')->where('is_default', true)->pluck('id')->all())->toBe([$id]);

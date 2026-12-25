@@ -22,7 +22,6 @@ Route::middleware('tenant')->prefix('settings')->name('settings.')->group(functi
         Route::patch('business', [BusinessSettingsController::class, 'update'])->name('business.update');
         Route::post('images/{kind}', [BusinessImageController::class, 'store'])->whereIn('kind', ['logo', 'signature'])->name('images.store');
         Route::delete('images/{kind}', [BusinessImageController::class, 'destroy'])->whereIn('kind', ['logo', 'signature'])->name('images.destroy');
-        Route::put('modules/{module}', [ModuleSettingsController::class, 'update'])->name('modules.update');
         Route::patch('fields/{field}', [FieldSettingsController::class, 'update'])->whereNumber('field')->name('fields.update');
         Route::post('custom-fields', [FieldSettingsController::class, 'storeCustom'])->name('custom-fields.store');
         Route::patch('custom-fields/{customField}', [FieldSettingsController::class, 'updateCustom'])->whereNumber('customField')->name('custom-fields.update');

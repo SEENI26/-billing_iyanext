@@ -9,7 +9,7 @@ it('answers in Tamil before and after sign-in', function () {
     $this->postJson('/api/v1/register', [], ['Accept-Language' => 'ta'])->assertJsonPath('errors.business_name.0', 'இதை நிரப்பவும்.');
     $this->actingAs(registerBusiness('medical'));
     $this->patchJson('/api/v1/auth/me', ['language' => 'ta'])->assertOk()->assertJsonPath('data.language', 'ta');
-    $this->putJson('/api/v1/settings/modules/sales', ['enabled' => false], ['Accept-Language' => 'en'])->assertJsonPath('message', 'இந்தப் பகுதி எப்போதும் இயக்கத்தில் இருக்கும்.');
+    $this->postJson('/api/v1/auth/change-password', ['current_password' => ''], ['Accept-Language' => 'en'])->assertJsonPath('errors.current_password.0', 'இதை நிரப்பவும்.');
 });
 
 it('has a Tamil message for everything a business can be told', function () {

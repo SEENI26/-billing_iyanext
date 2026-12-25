@@ -65,10 +65,10 @@ class RegisterRequest extends FormRequest
             $failed = $validator->errors();
             $taken = __('This is already registered. Please sign in instead.');
 
-            if (! $failed->has('email') && $identity->emailTaken($this->input('email'))) {
+            if (! $failed->has('email') && $identity->taken('email', $this->input('email'))) {
                 $failed->add('email', $taken);
             }
-            if (! $failed->has('mobile') && $identity->mobileTaken($this->input('mobile'))) {
+            if (! $failed->has('mobile') && $identity->taken('mobile', $this->input('mobile'))) {
                 $failed->add('mobile', $taken);
             }
             if ($this->input('gstin') && ! $failed->has('gstin') && ! $failed->has('state_id')) {

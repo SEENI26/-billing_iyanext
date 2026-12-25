@@ -46,7 +46,7 @@ it('refuses to move a record to another business', function () {
 })->throws(CrossTenantWrite::class);
 
 it('has MySQL itself refuse a link to another business\'s record', function () {
-    $user = DB::table('users')->insertGetId(['tenant_id' => $this->a->id, 'name' => 'A', 'password' => 'x']);
+    $user = makeUser($this->a)->id;
 
     expect(fn () => DB::table('user_roles')->insert(['tenant_id' => $this->a->id, 'user_id' => $user, 'role_id' => $this->roleB->id]))
         ->toThrow(fn (QueryException $e) => expect($e->errorInfo[1])->toBe(1452));

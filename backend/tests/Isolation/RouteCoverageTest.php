@@ -14,7 +14,7 @@ it('would notice a business route without one', function () {
 });
 
 it('puts every api route behind a sign-in unless it is meant to be public', function () {
-    $public = ['health', 'register', 'auth.login', 'auth.forgot-password', 'auth.reset-password', 'verification.verify', 'industries', 'states', 'platform.csrf', 'platform.login'];
+    $public = ['health', 'register', 'auth.login', 'auth.forgot-password', 'auth.reset-password', 'auth.invitations.check', 'auth.invitations.accept', 'verification.verify', 'industries', 'states', 'platform.csrf', 'platform.login'];
     $open = collect(Route::getRoutes())->filter(fn ($r) => str_starts_with($r->uri(), 'api/v1') && ! array_intersect(['tenant', 'auth:web', 'auth:platform'], $r->gatherMiddleware()))
         ->map(fn ($r) => $r->getName() ?? $r->uri())->values()->all();
     expect($open)->toEqualCanonicalizing($public);
