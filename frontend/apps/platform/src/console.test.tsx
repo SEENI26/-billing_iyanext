@@ -11,7 +11,7 @@ const me = { id: 1, name: 'Admin', email: 'a@example.test', totp_enabled: true, 
 const column = (key: string) => ({ key, label: key, label_ta: '-', is_numeric: false })
 const field = (id: number, label: string) => ({ id, entity: 'product', key: label, type: 'text', label, label_ta: '-', options: null, rules: null, unit: null, is_required: false, is_locked: false, sort_order: id })
 const module = (key: string, more: object) => ({ id: 1, key, name: key, name_ta: '-', description: '', description_ta: '', group: 'products', is_core: false, is_active: true, requires_gstin: false, capabilities: [], needs: [], columns: [], widgets: [], fields: [], ...more })
-const business = { id: 5, public_code: 'X', business_name: 'Shop', owner_name: 'O', mobile: '9', email: 'o@x.test', address: 'A', district: 'D', pin_code: '1', state: 'TN', status: 'active', trial_ends_at: null, created_at: '2026-12-01T00:00:00Z', gst_status: 'unregistered', gstin: null, plan_id: 1, suspended_at: null, suspension_reason: null, support_access_enabled: false, industry: { id: 1, name: 'I' }, plan: { id: 1, name: 'P', user_limit: null }, users_count: 1, modules: [] }
+const business = { id: 5, public_code: 'X', business_name: 'Shop', owner_name: 'O', mobile: '9', email: 'o@x.test', address: 'A', district: 'D', pin_code: '1', state: 'TN', status: 'active', created_at: '2026-12-01T00:00:00Z', gst_status: 'unregistered', gstin: null, plan_id: 1, suspended_at: null, suspension_reason: null, support_access_enabled: false, industry: { id: 1, name: 'I' }, plan: { id: 1, name: 'P', user_limit: null }, users_count: 1, modules: [] }
 
 let answers: Record<string, unknown>
 beforeEach(() => {
@@ -40,6 +40,19 @@ it('asks for the authenticator code only after the password is right', async () 
   await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
   expect(await screen.findByRole('navigation', { name: 'Console' })).toBeInTheDocument()
   expect(post).toHaveBeenLastCalledWith('/auth/login', expect.objectContaining({ code: '123456' }))
+})
+
+it('shows how many businesses are in each state, and opens that list', async () => {
+  answers['/overview'] = { states: [{ state: 'pending', total: 3 }, { state: 'expired', total: 0 }], total: 3, ending_soon: { days: 14, total: 1 }, sign_ups: [{ date: '2026-12-25', total: 3 }], industries: [] }
+  answers['/businesses'] = [{ ...business, business_code: 'SHOP-1', state: 'pending', ends_on: null, industry: 'Solar', plan: 'P', modules_count: 12 }]
+  answers['/plans'] = []
+  vi.mocked(api.get).mockImplementation(async (path: string) => ({ data: { data: answers[path], meta: { page: 1, pages: 1, total: 1 } } }))
+  open('/')
+  expect(await screen.findByRole('link', { name: 'Ending within 14 days' })).toHaveAttribute('href', '/businesses?state=ending_soon')
+  expect(screen.queryByRole('link', { name: 'Expired' })).toBeNull()
+  await userEvent.click(screen.getByRole('link', { name: 'Waiting for activation' }))
+  expect(await screen.findByRole('cell', { name: 'SHOP-1' })).toBeInTheDocument()
+  expect(api.get).toHaveBeenCalledWith('/businesses', { params: { state: 'pending' } })
 })
 
 it('will not suspend a business without a reason', async () => {

@@ -2,12 +2,14 @@ import { LoadError, Loading, Tag, useLanguage } from '@iyanext/ui'
 import type { UseQueryResult } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 
-export type Status = 'trial' | 'active' | 'suspended' | 'cancelled'
-export const STATUS: Record<Status, string> = { trial: 'On trial', active: 'Active', suspended: 'Suspended', cancelled: 'Closed' }
-
-export function StatusTag({ status }: { status: Status }) {
-  return <Tag tone={status === 'active' ? 'good' : status === 'trial' ? 'info' : 'bad'}>{STATUS[status]}</Tag>
+export type State = 'draft' | 'pending' | 'trial' | 'active' | 'not_started' | 'trial_ended' | 'expired' | 'suspended' | 'archived'
+export const STATE: Record<State, string> = {
+  draft: 'Draft', pending: 'Waiting for activation', trial: 'On trial', active: 'Active', not_started: 'Not started yet',
+  trial_ended: 'Trial ended', expired: 'Expired', suspended: 'Suspended', archived: 'Archived',
 }
+const TONE: Partial<Record<State, 'good' | 'info' | 'warn'>> = { active: 'good', trial: 'info', draft: 'info', pending: 'warn', not_started: 'warn' }
+
+export const StateTag = ({ state }: { state: State }) => <Tag tone={TONE[state] ?? 'bad'}>{STATE[state]}</Tag>
 
 /** Draws a screen once its data is here. */
 export function Loaded<T>({ query, children }: { query: UseQueryResult<T>; children: (data: T) => ReactNode }) {

@@ -3,9 +3,9 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { read } from '../api'
-import { Loaded, STATUS, type Status, Table, When } from './parts'
+import { Loaded, STATE, type State, Table, When } from './parts'
 
-interface Data { statuses: { status: Status; total: number }[]; total: number; trials_ending_soon: number; sign_ups: { date: string; total: number }[]; industries: { key: string; name: string; total: number }[] }
+interface Data { states: { state: State; total: number }[]; total: number; ending_soon: { days: number; total: number }; sign_ups: { date: string; total: number }[]; industries: { key: string; name: string; total: number }[] }
 
 export function Overview() {
   const overview = useQuery({ queryKey: ['overview'], queryFn: () => read<Data>('/overview') })
@@ -16,8 +16,8 @@ export function Overview() {
         <div className="space-y-6">
           <dl className="flex flex-wrap gap-x-12 gap-y-4">
             <Figure name="Businesses" value={d.total} to="/businesses" />
-            {d.statuses.map((s) => <Figure key={s.status} name={STATUS[s.status]} value={s.total} to={`/businesses?status=${s.status}`} />)}
-            <Figure name="Trials ending within 7 days" value={d.trials_ending_soon} to="/businesses?status=trial" />
+            {d.states.filter((s) => s.total > 0).map((s) => <Figure key={s.state} name={STATE[s.state]} value={s.total} to={`/businesses?state=${s.state}`} />)}
+            <Figure name={`Ending within ${d.ending_soon.days} days`} value={d.ending_soon.total} to="/businesses?state=ending_soon" />
           </dl>
           <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
             <SignUps days={d.sign_ups} />
