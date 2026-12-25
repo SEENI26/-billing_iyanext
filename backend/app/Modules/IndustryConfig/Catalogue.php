@@ -29,13 +29,13 @@ class Catalogue
         return Cache::rememberForever('catalogue:'.$this->version(), fn () => Module::query()
             ->with(['capabilities', 'dependencies', 'permissions', 'menuEntries', 'columns', 'widgets', 'fields'])
             ->orderBy('sort_order')->orderBy('id')->get()
-            ->mapWithKeys(fn (Module $m) => [$m->key => $m->only(['id', 'key', 'name', 'name_ta', 'description', 'description_ta', 'group', 'is_core', 'is_active', 'requires_gstin']) + [
+            ->mapWithKeys(fn (Module $m) => [$m->key => $m->only(['id', 'key', 'name', 'name_ta', 'description', 'description_ta', 'group', 'is_core', 'is_active', 'is_built', 'requires_gstin']) + [
                 'capabilities' => $m->capabilities->pluck('key')->all(),
                 'needs' => $m->dependencies->pluck('key')->all(),
                 'permissions' => $m->permissions->map(fn ($p) => ['key' => "{$m->key}.{$p->action}"] + $p->only(['action', 'label', 'label_ta', 'is_special']))->all(),
                 'menu' => $m->menuEntries->map->only(['screen', 'label', 'label_ta', 'group', 'icon', 'permission', 'sort_order'])->all(),
                 'columns' => $m->columns->map->only(['key', 'label', 'label_ta', 'is_numeric'])->all(),
-                'widgets' => $m->widgets->map->only(['key', 'label', 'label_ta', 'permission'])->all(),
+                'widgets' => $m->widgets->map->only(['key', 'label', 'label_ta', 'permission', 'is_standard'])->all(),
                 'fields' => $m->fields->map->only(['id', 'entity', 'key', 'label', 'label_ta', 'type', 'options', 'rules', 'unit', 'is_required', 'is_locked', 'is_searchable', 'show_in_list', 'storage', 'permission', 'sort_order'])->all(),
             ]])->all());
     }
@@ -50,6 +50,22 @@ class Catalogue
         });
 
         return $allowed === '*' ? null : $allowed;
+    }
+
+    /**
+     * These modules and all they need, without the ones that are always on.
+     *
+     * @param  list<string>  $keys
+     * @return list<string>
+     */
+    public function withNeeds(array $keys): array
+    {
+        $all = $this->modules();
+        for ($i = 0; $i < count($keys); $i++) {
+            $keys = array_values(array_unique([...$keys, ...array_filter($all[$keys[$i]]['needs'], fn ($n) => ! $all[$n]['is_core'])]));
+        }
+
+        return $keys;
     }
 
     /** @return list<string> */

@@ -117,8 +117,8 @@ class ConfigResolver
         $widgets = [];
         foreach ($on as $module) {
             foreach ($module['widgets'] as $widget) {
-                if ($module['is_core'] || in_array($widget['key'], $extra, true)) {
-                    $widgets[] = $widget;
+                if ($widget['is_standard'] || in_array($widget['key'], $extra, true)) {
+                    $widgets[] = array_diff_key($widget, ['is_standard' => true]);
                 }
             }
         }

@@ -17,6 +17,7 @@ class Module extends Model
         return [
             'is_core' => 'boolean',
             'is_active' => 'boolean',
+            'is_built' => 'boolean',
             'requires_gstin' => 'boolean',
         ];
     }

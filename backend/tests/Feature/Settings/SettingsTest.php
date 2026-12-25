@@ -18,25 +18,12 @@ beforeEach(function () {
     $this->fieldKeys = fn () => array_column(($this->config)()['fields']['product'], 'key');
 });
 
-it('refuses to turn off a module another one needs, and names it', function () {
-    $this->putJson('/api/v1/settings/modules/batch_expiry', ['enabled' => false])->assertUnprocessable()->assertJsonPath('code', 'module_in_use')->assertSee('Medicine Details');
-    $this->putJson('/api/v1/settings/modules/medicine', ['enabled' => false])->assertNoContent();
-    $this->putJson('/api/v1/settings/modules/batch_expiry', ['enabled' => false])->assertNoContent();
-    expect(($this->config)()['modules'])->not->toContain('batch_expiry', 'medicine');
-});
-
-it('turns on what a module needs along with it', function () {
-    foreach (['medicine', 'batch_expiry'] as $module) {
-        $this->putJson("/api/v1/settings/modules/$module", ['enabled' => false])->assertNoContent();
-    }
-    $this->putJson('/api/v1/settings/modules/medicine', ['enabled' => true])->assertNoContent();
-    expect(($this->config)()['modules'])->toContain('batch_expiry', 'medicine');
-});
-
-it('does not offer an unrelated or core module', function () {
-    $this->putJson('/api/v1/settings/modules/flavours', ['enabled' => true])->assertNotFound();
-    $this->putJson('/api/v1/settings/modules/sales', ['enabled' => false])->assertUnprocessable()->assertJsonPath('code', 'module_is_core');
-    expect(array_column($this->getJson('/api/v1/settings/modules')->json('data'), 'key'))->not->toContain('flavours', 'vehicle_fit');
+it('shows the owner what the business has, and gives no way to change it', function () {
+    $modules = array_column($this->getJson('/api/v1/settings/modules')->assertOk()->json('data'), null, 'key');
+    expect($modules)->toHaveKeys(['dashboard', 'products', 'medicine'])->not->toHaveKeys(['flavours', 'vehicle_fit', 'price_tiers'])
+        ->and($modules['products'])->toMatchArray(['enabled' => true, 'is_core' => false, 'is_built' => true])->and($modules['purchases']['is_built'])->toBeFalse();
+    $this->putJson('/api/v1/settings/modules/medicine', ['enabled' => false])->assertNotFound();
+    $this->putJson('/api/v1/settings/modules', ['modules' => []])->assertStatus(405);
 });
 
 it('hides, renames and protects fields', function () {

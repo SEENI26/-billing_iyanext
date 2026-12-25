@@ -79,6 +79,16 @@ it('sends a signed-out visitor to sign in, and a new member of staff to choose a
   expect(await screen.findByRole('heading', { name: 'Choose a new password' })).toBeVisible()
 })
 
+it('tells someone who is shut out why, and lets them try again or sign out', async () => {
+  answers['/auth/me'] = new ApiError('This business account is not active.', 403, 'tenant_inactive', {})
+  open()
+  expect(await screen.findByRole('alert')).toHaveTextContent('This business account is not active.')
+  expect(screen.getByRole('button', { name: 'Sign out' })).toBeVisible()
+  answers['/auth/me'] = me
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  expect(await screen.findByRole('navigation', { name: 'Menu' })).toBeInTheDocument()
+})
+
 it('says what is missing, then why the server refused, in the chosen language', async () => {
   answers['/auth/me'] = signedOut
   let refuse!: (reason: ApiError) => void

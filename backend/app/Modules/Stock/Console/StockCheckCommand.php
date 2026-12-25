@@ -26,8 +26,8 @@ class StockCheckCommand extends Command
             $context->run($tenant, function () use ($tenant, &$wrong) {
                 StockBalance::query()->chunkById(200, function ($balances) use ($tenant, &$wrong) {
                     foreach ($balances as $row) {
-                        // One snapshot for both, so a sale made meanwhile is not mistaken for a fault.
-                        [$balance, $replayed] = DB::transaction(fn () => [$row->fresh(), $this->replay($row)]);
+                        // The balance is held while its movements are read, so a sale made meanwhile is not mistaken for a fault.
+                        [$balance, $replayed] = DB::transaction(fn () => [StockBalance::whereKey($row->getKey())->sharedLock()->first(), $this->replay($row)]);
                         if ($balance && (Decimal::cmp($balance->quantity, $replayed[0]) || Decimal::cmp($balance->average_cost, $replayed[1]))) {
                             $wrong++;
                             $message = "Business {$tenant->id}, product {$row->product_id}: the balance says {$balance->quantity} at {$balance->average_cost}, its movements say {$replayed[0]} at {$replayed[1]}.";

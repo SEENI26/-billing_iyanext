@@ -77,7 +77,6 @@ class IsolationCases
             'settings.invoice.show' => ['GET', 'settings/invoice'],
             'settings.invoice.update' => ['PUT', 'settings/invoice', ['terms' => 'Mine', 'tenant_id' => $b->tenant]],
             'settings.modules.index' => ['GET', 'settings/modules'],
-            'settings.modules.update' => ['PUT', 'settings/modules/medicine', ['enabled' => false]],
             // Searching for B's own words finds nothing.
             'customers.index' => ['GET', 'customers?q=ZZOTHER'],
             'customers.store' => ['POST', 'customers', ['name' => 'Mine', 'tenant_id' => $b->tenant, 'id' => $b->customer]],

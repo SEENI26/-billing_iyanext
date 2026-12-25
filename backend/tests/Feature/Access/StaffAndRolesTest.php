@@ -106,8 +106,8 @@ it('ends sessions on deactivation and honours the plan\'s user limit', function 
 
 it('keeps the activity log unchangeable and readable by the owner', function () {
     $this->actingAs($this->owner);
-    $this->putJson('/api/v1/settings/modules/counter_pos', ['enabled' => false])->assertNoContent();
-    $this->getJson('/api/v1/activity')->assertOk()->assertJsonPath('data.0.action', 'module.disabled')->assertJsonPath('data.0.actor_name', 'Kavitha');
+    $this->postJson('/api/v1/roles', ['name' => 'Packer', 'permissions' => []])->assertCreated();
+    $this->getJson('/api/v1/activity')->assertOk()->assertJsonPath('data.0.action', 'role.created')->assertJsonPath('data.0.actor_name', 'Kavitha');
     $this->getJson('/api/v1/login-history')->assertOk();
     asTenant($this->tenant, function () {
         $entry = AuditLog::first();

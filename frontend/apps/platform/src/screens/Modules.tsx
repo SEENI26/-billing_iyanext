@@ -6,7 +6,7 @@ import { Check, Loaded } from './parts'
 
 const TYPES: Record<FieldType, string> = { text: 'Text', number: 'Whole number', decimal: 'Number with decimals', date: 'Date', boolean: 'Yes or no', select: 'One choice', multiselect: 'Several choices' }
 const ENTITIES: Record<Entity, string> = { product: 'Products', customer: 'Customers', supplier: 'Suppliers', document: 'Bills', document_line: 'Bill lines' }
-const GROUPS: Record<string, string> = { core: 'Always on', products: 'Products', stock: 'Stock', selling: 'Selling', service: 'Service', compliance: 'GST and compliance' }
+const GROUPS: Record<string, string> = { core: 'Always on', products: 'Products', stock: 'Stock', people: 'Customers and suppliers', buying: 'Buying', selling: 'Selling', accounts: 'Payments and accounts', service: 'Service', compliance: 'GST and compliance' }
 type Editing = { module: CatalogueModule | null } | { field: CatalogueField | null; of: CatalogueModule }
 
 export function Modules() {
@@ -24,7 +24,7 @@ export function Modules() {
               <div className="divide-y divide-rule rounded-control bg-white">
                 {c.data.filter((m) => m.group === group).map((m) => (
                   <details key={m.key} className="group">
-                    <summary className="flex cursor-pointer flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 sm:px-6"><span className="font-semibold">{m.name}</span>{!m.is_active && <Tag tone="warn">Off for everyone</Tag>}{m.requires_gstin && <Tag>Needs a GSTIN</Tag>}<span className="ml-auto text-soft">{m.fields.length} {m.fields.length === 1 ? 'field' : 'fields'}</span></summary>
+                    <summary className="flex cursor-pointer flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 sm:px-6"><span className="font-semibold">{m.name}</span>{!m.is_active && <Tag tone="warn">Off for everyone</Tag>}{!m.is_built && <Tag>Not built yet</Tag>}{m.requires_gstin && <Tag>Needs a GSTIN</Tag>}<span className="ml-auto text-soft">{m.fields.length} {m.fields.length === 1 ? 'field' : 'fields'}</span></summary>
                     <div className="space-y-3 px-4 pb-4 sm:px-6">
                       <p className="text-soft">{m.description}</p>
                       <ul>{m.fields.map((f) => <li key={f.id} className="flex flex-wrap items-center gap-x-4 border-t border-rule py-1"><span className="min-w-44 flex-1">{f.label} <span className="text-soft">{f.label_ta}</span></span><span className="text-soft">{ENTITIES[f.entity]}, {TYPES[f.type].toLowerCase()}{f.is_required && ', must fill'}</span><Button look="quiet" onClick={() => setEditing({ field: f, of: m })} aria-label={`Edit field ${f.label}`}>Edit</Button></li>)}</ul>

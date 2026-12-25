@@ -109,9 +109,10 @@ it('extends a trial and switches a module on for one business only', function ()
     ($this->asAdmin)();
     $this->postJson("$this->url/extend-trial", ['until' => now()->subDay()->toDateString()])->assertUnprocessable();
     $this->postJson("$this->url/extend-trial", ['until' => now()->addDays(40)->toDateString()])->assertNoContent();
-    $this->putJson("$this->url/modules/flavours", ['enabled' => true])->assertNoContent();
-    $has = fn ($t) => asTenant($t, fn () => TenantModule::pluck('module_id'))->count();
-    expect($has($this->tenant))->toBeGreaterThan($has($other));
+    $has = array_column(array_filter($this->getJson($this->url)->json('data.modules'), fn ($m) => $m['chosen'] && ! $m['is_core']), 'key');
+    $this->putJson("$this->url/modules", ['modules' => [...$has, 'flavours']])->assertNoContent();
+    $rows = fn ($t) => asTenant($t, fn () => TenantModule::pluck('module_id'))->count();
+    expect($rows($this->tenant))->toBeGreaterThan($rows($other));
     expect(collect($this->getJson($this->url)->json('data.modules'))->firstWhere('key', 'flavours')['working'])->toBeTrue();
 });
 
@@ -133,7 +134,7 @@ it('brings a new industry, module and field to the next business that registers'
     $field = ['module' => $module, 'entity' => 'product', 'type' => 'select', 'label' => 'Animal', 'label_ta' => 'விலங்கு', 'unit' => null, 'is_required' => true, 'is_searchable' => true, 'show_in_list' => true, 'rules' => null];
     $this->postJson('/api/v1/platform/fields', $field + ['options' => null])->assertUnprocessable()->assertJsonValidationErrors('options');
     $this->postJson('/api/v1/platform/fields', $field + ['options' => [['value' => 'dog', 'label' => 'Dog', 'label_ta' => 'நாய்']]])->assertCreated()->assertJsonPath('data.key', 'animal');
-    $industry = ['name' => 'Pet Shop', 'name_ta' => 'செல்லப்பிராணி கடை', 'summary' => '', 'summary_ta' => '', 'icon' => 'paw-print', 'is_active' => true, 'modules' => [['key' => $module, 'on_by_default' => true]], 'document_columns' => ['default' => ['product', 'batch', 'quantity', 'rate', 'amount']], 'widgets' => []];
+    $industry = ['name' => 'Pet Shop', 'name_ta' => 'செல்லப்பிராணி கடை', 'summary' => '', 'summary_ta' => '', 'icon' => 'paw-print', 'is_active' => true, 'modules' => [['key' => $module, 'on_by_default' => true], ['key' => 'sales', 'on_by_default' => true]], 'document_columns' => ['default' => ['product', 'batch', 'quantity', 'rate', 'amount']], 'widgets' => []];
     $this->postJson('/api/v1/platform/industries', ['document_columns' => ['default' => ['flavour']]] + $industry)->assertUnprocessable();
     $this->postJson('/api/v1/platform/industries', $industry)->assertCreated()->assertJsonPath('data.key', 'pet_shop');
 
@@ -215,7 +216,7 @@ it('puts what the console adds after what is already there', function () {
     ])->assertCreated();
     $this->postJson('/api/v1/platform/industries', [
         'name' => 'Pet Shop', 'name_ta' => 'செல்லப்பிராணி கடை', 'summary' => '', 'summary_ta' => '', 'icon' => 'store', 'is_active' => true,
-        'modules' => [], 'document_columns' => ['default' => ['product', 'amount']], 'widgets' => [],
+        'modules' => [['key' => 'products', 'on_by_default' => true], ['key' => 'sales', 'on_by_default' => true]], 'document_columns' => ['default' => ['product', 'amount']], 'widgets' => [],
     ])->assertCreated();
 
     expect(collect($this->getJson('/api/v1/industries')->json('data'))->last()['key'])->toBe('pet_shop');

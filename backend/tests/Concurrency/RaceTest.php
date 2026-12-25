@@ -69,3 +69,13 @@ it('gives the last place in a subscription to one person only', function () {
     expect($codes)->toBe([0, 0, 0, 3, 3, 3], implode("\n", array_map(fn ($p) => $p->getOutput().$p->getErrorOutput(), $people)));
     expect(DB::table('customers')->count())->toBe(3);
 });
+
+it('lets many new businesses start at the same moment', function () {
+    $people = array_map(fn ($n) => new Process([PHP_BINARY, __DIR__.'/subscribe.php', $this->tenant->id, "Business $n"], base_path(), ['APP_ENV' => 'testing', 'DB_DATABASE' => DB::connection()->getDatabaseName()]), range(1, 8));
+    foreach ($people as $p) {
+        $p->start();
+    }
+    $codes = array_map(fn ($p) => $p->wait(), $people);
+    expect(array_sum($codes))->toBe(0, implode("\n", array_map(fn ($p) => substr($p->getOutput().$p->getErrorOutput(), 0, 400), $people)));
+    expect(DB::table('customers')->count())->toBe(8);
+});

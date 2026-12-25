@@ -68,9 +68,9 @@ it('keeps the purchase price when someone who cannot see it saves the form', fun
 it('keeps values of a module that is switched off and on again', function () {
     ($this->start)('medical');
     $id = ($this->add)(['name' => 'Dolo', 'composition' => 'Paracetamol 650'])->json('data.id');
-    $this->putJson('/api/v1/settings/modules/medicine', ['enabled' => false])->assertNoContent();
+    changeModules($this->tenant, remove: ['medicine']);
     expect($this->putJson("/api/v1/products/$id", ['name' => 'Dolo 650', 'unit' => 'Nos', 'selling_price' => '30'])->assertOk()->json('data.values'))->not->toHaveKey('composition');
-    $this->putJson('/api/v1/settings/modules/medicine', ['enabled' => true])->assertNoContent();
+    changeModules($this->tenant, add: ['medicine']);
     $this->getJson("/api/v1/products/$id")->assertJsonPath('data.values.composition', 'Paracetamol 650')->assertJsonPath('data.values.name', 'Dolo 650');
 });
 
