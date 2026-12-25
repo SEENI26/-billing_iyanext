@@ -99,6 +99,8 @@ Phase 6 covers deployment. These settings already matter:
 - Run `php artisan schedule:run` every minute (cron). At 01:30 (UTC) it writes a compressed backup of the database to
   `backend/storage/app/private/backups` and keeps the newest 14. Set `MYSQLDUMP_PATH` if `mysqldump` is not on the path.
   Those files are on the same machine and hold every business's data: copy them somewhere else, encrypted, every day.
+  The schedule and the backup start other programs, so PHP must allow `proc_open`; some shared hosts switch it off. After
+  a release, run `php artisan backup:database` once and look for the file.
 - Copy `backend/storage/app` as well. It holds logos, product pictures and imported files, which the database backup does
   not contain. Imported files are not cleared away by themselves yet.
 

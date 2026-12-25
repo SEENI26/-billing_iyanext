@@ -56,3 +56,18 @@ it('keeps the newest backups, and none that failed', function () {
     $this->artisan('backup:database', ['--keep' => 1])->assertFailed();
     expect(Storage::disk('local')->files('backups'))->toBe($files);
 });
+
+it('keeps the earlier backups when the new one did not reach the disk whole', function () {
+    Storage::fake('local');
+    $disk = Storage::disk('local');
+    $earlier = 'backups/'.config('database.connections.mysql.database').'-20200101-013000.sql.gz';
+    $disk->put($earlier, 'old');
+    // Says that all went well, but part of what was written is gone, as on a full disk.
+    $disk->put('dump.sh', "#!/bin/sh\nhead -c 3000000 /dev/urandom | base64\nfor part in '{$disk->path('backups')}'/*.part; do : > \"\$part\"; done\necho '-- Dump completed'\n");
+    chmod($disk->path('dump.sh'), 0700);
+    config(['database.connections.mysql.dump_binary' => $disk->path('dump.sh')]);
+
+    $this->artisan('backup:database', ['--keep' => 1])->assertFailed();
+
+    expect($disk->files('backups'))->toBe([$earlier]);
+});

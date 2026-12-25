@@ -23,23 +23,21 @@ class BackupDatabaseCommand extends Command
         $part = "$file.part";
 
         $dump = new Process([$db['dump_binary'], '--no-defaults', "--host={$db['host']}", "--port={$db['port']}", "--user={$db['username']}",
-            // One moment in time, without stopping anyone's work, and with rights to read only.
-            '--single-transaction', '--quick', '--no-tablespaces', '--skip-lock-tables', '--set-gtid-purged=OFF', '--hex-blob', $db['database'],
+            // One moment in time, without stopping anyone's work, and with rights to read only. "loose": MariaDB's mysqldump does not know that one.
+            '--single-transaction', '--quick', '--no-tablespaces', '--skip-lock-tables', '--loose-set-gtid-purged=OFF', '--hex-blob', $db['database'],
         ], env: ['MYSQL_PWD' => $db['password']], timeout: null);
 
         touch($part);
         chmod($part, 0600);
         $out = gzopen($part, 'wb6');
-        $end = '';
-        $dump->run(function (string $type, string $data) use ($out, &$end) {
+        $dump->run(function (string $type, string $data) use ($out) {
             if ($type === Process::OUT) {
                 gzwrite($out, $data);
-                $end = substr($end.$data, -200);
             }
         });
         gzclose($out);
 
-        if (! $dump->isSuccessful() || ! str_contains($end, 'Dump completed')) {
+        if (! $dump->isSuccessful() || ! $this->isWhole($part)) {
             unlink($part);
             report(new \RuntimeException('The database backup failed: '.trim($dump->getErrorOutput())));
             $this->error('The backup failed. No file was kept. '.trim($dump->getErrorOutput()));
@@ -55,5 +53,18 @@ class BackupDatabaseCommand extends Command
         $this->info("Backup written to $file");
 
         return self::SUCCESS;
+    }
+
+    /** Read back from the disk: a full one can cut the file short although the dump itself went well. */
+    private function isWhole(string $file): bool
+    {
+        $in = gzopen($file, 'rb');
+        $end = '';
+        while (is_string($data = gzread($in, 1 << 20)) && $data !== '') {
+            $end = substr($end.$data, -200);
+        }
+        gzclose($in);
+
+        return str_contains($end, 'Dump completed');
     }
 }

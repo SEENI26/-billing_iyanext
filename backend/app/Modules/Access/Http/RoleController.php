@@ -67,7 +67,7 @@ class RoleController
     public function destroy(Request $request, Role $role): JsonResponse
     {
         $this->mustNotBeOwner($role);
-        $this->mustHold($request->user(), array_intersect($this->checker->expand($role->permissions), $this->checker->available()));
+        $this->mustHold($request->user(), array_intersect($this->checker->expand($role->permissions), $this->checker->available()), $role->data_access);
         if (User::whereHas('roles', fn ($q) => $q->whereKey($role->id))->exists()) {
             throw new ApiProblem('role_in_use', __('Move the people in this role to another role first.'));
         }

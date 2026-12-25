@@ -9,7 +9,7 @@ beforeEach(function () {
     $this->seed(CatalogueSeeder::class);
     $this->owner = registerBusiness('grocery');
     $this->tenant = tenantOf($this->owner);
-    $this->seller = staffMember($this->owner, ['customers.view', 'customers.create', 'customers.edit', 'customers.delete', 'users.view', 'users.create', 'users.edit', 'roles.manage']);
+    $this->seller = staffMember($this->owner, ['customers.view', 'customers.create', 'customers.edit', 'customers.delete', 'users.view', 'users.create', 'users.edit', 'users.delete', 'roles.manage']);
     $this->access = fn (string $to) => asTenant($this->tenant, fn () => $this->seller->roles()->first()->update(['data_access' => $to]));
     $this->as = fn ($person) => $this->flushSession()->actingAs($person->fresh(), 'web');
 });
@@ -53,6 +53,17 @@ it('does not let someone kept to their own records narrow a role that sees every
     ($this->as)($this->seller)->putJson("/api/v1/roles/$wide", ['name' => 'Wide', 'permissions' => ['customers.view'], 'data_access' => 'own'])->assertForbidden();
 
     expect(asTenant($this->tenant, fn () => Role::find($wide)->data_access))->toBe('all');
+});
+
+it('does not let someone kept to their own records delete a role that sees everyone\'s', function () {
+    ($this->access)('own');
+    ($this->as)($this->owner);
+    [$wide, $narrow] = array_map(fn (string $access) => $this->postJson('/api/v1/roles', ['name' => $access, 'permissions' => ['customers.view'], 'data_access' => $access])->assertCreated()->json('data.id'), ['all', 'own']);
+
+    ($this->as)($this->seller)->deleteJson("/api/v1/roles/$wide")->assertForbidden();
+    $this->deleteJson("/api/v1/roles/$narrow")->assertNoContent();
+
+    expect(asTenant($this->tenant, fn () => Role::whereKey([$wide, $narrow])->pluck('id')->all()))->toBe([$wide]);
 });
 
 it('names only permissions that exist in the starting roles', function () {
