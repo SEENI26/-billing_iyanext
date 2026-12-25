@@ -14,4 +14,4 @@ Spec: `docs/superpowers/specs/2026-12-25-modern-look-design.md`. Branch `modern-
 
 **Most likely to bite:** a long Tamil product name in a card; a business with no stock module; a cashier with almost no permissions; a phone with the menu open showing two links of one name; Save covering the last field.
 
-**Open after task 6:** two browser journeys fail because of the super-admin work, not this one: the trade "Solar & Electrical Dealer" is now "Solar Retail", and a business can no longer switch modules itself (its Modules page becomes read-only in task 10 of that plan).
+**After task 6:** the business Modules page became read-only here, since only the platform assigns modules, and its browser journey switches a module from the console.

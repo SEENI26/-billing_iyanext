@@ -21,14 +21,11 @@ export default function Modules() {
           <h2 className="mb-2 text-xl">{t(`module_group_${group}`)}</h2>
           <ul className="card divide-y divide-rule">
             {optional.filter((m) => m.group === group).map((m) => (
-              <li key={m.key} className="flex items-start justify-between gap-4 p-4 sm:px-6">
-                <div className="min-w-0">
-                  <p className="font-semibold">{named(m)}</p>
-                  <p className="text-soft">{text(m.description, m.description_ta)}</p>
-                  {m.adds_fields.length > 0 && <p className="mt-1">{t('adds_fields', { fields: m.adds_fields.map(label).join(', ') })}</p>}
-                  {m.needs.length > 0 && <p className="mt-1">{t('works_with', { modules: m.needs.map(named).join(', ') })}</p>}
-                </div>
-                <span className="shrink-0"><State module={m} /></span>
+              <li key={m.key} className="p-4 sm:px-6">
+                <div className="flex items-start justify-between gap-4"><p className="min-w-0 font-semibold">{named(m)}</p><span className="shrink-0"><State module={m} /></span></div>
+                <p className="text-soft">{text(m.description, m.description_ta)}</p>
+                {m.adds_fields.length > 0 && <p className="mt-1">{t('adds_fields', { fields: m.adds_fields.map(label).join(', ') })}</p>}
+                {m.needs.length > 0 && <p className="mt-1">{t('works_with', { modules: m.needs.map(named).join(', ') })}</p>}
               </li>
             ))}
           </ul>
