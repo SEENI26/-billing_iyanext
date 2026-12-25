@@ -32,7 +32,8 @@ export function ModulePicker({ modules, on, onChange, recommended, saved, unregi
   return (
     <div className="space-y-3">
       <p className="text-soft">Always on: {modules.filter((m) => m.is_core).map((m) => m.name).join(', ')}. {on.size} more switched on.</p>
-      <div aria-live="polite">{said && <Notice tone={said.refused ? 'warn' : 'info'}>{said.text}</Notice>}</div>
+      {/* The list is long: the answer stays in sight wherever the switch was. */}
+      <div aria-live="polite" className="sticky top-16 z-10 lg:top-3">{said && <Notice tone={said.refused ? 'warn' : 'info'}>{said.text}</Notice>}</div>
       <div className="grid gap-x-8 gap-y-6 rounded-control border border-rule bg-white p-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-3">
         {[...new Set(choosable.map((m) => m.group))].map((area) => (
           <div key={area}>

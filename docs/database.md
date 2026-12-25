@@ -187,7 +187,7 @@ through `StockService`, which writes the movement and the balance together.
 
 - Unique: tenant_id, id
 - Index: tenant_id, user_id, id
-- Points to: tenant_id → tenants (id); tenant_id, user_id → users (tenant_id, id)
+- Points to: tenant_id → tenants (id); tenant_id, user_id → tenant_user_memberships (tenant_id, user_id)
 
 ### industries
 
@@ -238,6 +238,32 @@ through `StockService`, which writes the movement and the balance together.
 
 - Index: module_id
 - Points to: industry_id → industries (id); module_id → modules (id)
+
+### invitations
+
+| Column | Type | Empty allowed |
+|---|---|---|
+| id | bigint unsigned | no |
+| tenant_id | bigint unsigned | no |
+| name | varchar(255) | no |
+| email | varchar(255) | no |
+| mobile | varchar(10) | yes |
+| login_id | varchar(32) | yes |
+| language | varchar(2) | no |
+| is_owner | tinyint(1) | no |
+| role_id | bigint unsigned | yes |
+| token_hash | char(64) | yes |
+| expires_at | timestamp | yes |
+| sent_at | timestamp | yes |
+| accepted_at | timestamp | yes |
+| revoked_at | timestamp | yes |
+| user_id | bigint unsigned | yes |
+| created_at | timestamp | yes |
+| updated_at | timestamp | yes |
+
+- Unique: tenant_id, id; token_hash
+- Index: tenant_id, role_id; tenant_id, email; tenant_id, user_id
+- Points to: tenant_id, role_id → roles (tenant_id, id); tenant_id → tenants (id); tenant_id, user_id → tenant_user_memberships (tenant_id, user_id)
 
 ### job_batches
 
@@ -297,7 +323,7 @@ through `StockService`, which writes the movement and the balance together.
 
 - Unique: tenant_id, id
 - Index: tenant_id, created_at; tenant_id, user_id
-- Points to: tenant_id → tenants (id); tenant_id, user_id → users (tenant_id, id)
+- Points to: tenant_id → tenants (id); tenant_id, user_id → tenant_user_memberships (tenant_id, user_id)
 
 ### menu_entries
 
@@ -385,6 +411,7 @@ through `StockService`, which writes the movement and the balance together.
 | label | varchar(255) | no |
 | label_ta | varchar(255) | no |
 | permission | varchar(120) | yes |
+| is_standard | tinyint(1) | no |
 
 - Unique: key
 - Index: module_id
@@ -404,6 +431,7 @@ through `StockService`, which writes the movement and the balance together.
 | is_core | tinyint(1) | no |
 | requires_gstin | tinyint(1) | no |
 | is_active | tinyint(1) | no |
+| is_built | tinyint(1) | no |
 | sort_order | smallint unsigned | no |
 | created_at | timestamp | yes |
 | updated_at | timestamp | yes |
@@ -438,6 +466,9 @@ through `StockService`, which writes the movement and the balance together.
 | name | varchar(255) | no |
 | trial_days | smallint unsigned | no |
 | user_limit | int unsigned | yes |
+| storage_limit_mb | int unsigned | yes |
+| product_limit | int unsigned | yes |
+| customer_limit | int unsigned | yes |
 | includes_all_modules | tinyint(1) | no |
 | is_default | tinyint(1) | no |
 | is_active | tinyint(1) | no |
@@ -647,7 +678,7 @@ through `StockService`, which writes the movement and the balance together.
 
 - Unique: tenant_id, client_key; tenant_id, id
 - Index: tenant_id, created_by; tenant_id, decided_by; tenant_id, status, id
-- Points to: tenant_id, created_by → users (tenant_id, id); tenant_id, decided_by → users (tenant_id, id); tenant_id → tenants (id)
+- Points to: tenant_id, created_by → tenant_user_memberships (tenant_id, user_id); tenant_id, decided_by → tenant_user_memberships (tenant_id, user_id); tenant_id → tenants (id)
 
 ### stock_balances
 
@@ -688,7 +719,39 @@ through `StockService`, which writes the movement and the balance together.
 
 - Unique: tenant_id, id; tenant_id, reverses_id
 - Index: tenant_id, location_id; tenant_id, product_id, id; tenant_id, source_type, source_id; tenant_id, user_id
-- Points to: tenant_id, location_id → locations (tenant_id, id); tenant_id, product_id → products (tenant_id, id); tenant_id, reverses_id → stock_movements (tenant_id, id); tenant_id → tenants (id); tenant_id, user_id → users (tenant_id, id)
+- Points to: tenant_id, location_id → locations (tenant_id, id); tenant_id, product_id → products (tenant_id, id); tenant_id, reverses_id → stock_movements (tenant_id, id); tenant_id → tenants (id); tenant_id, user_id → tenant_user_memberships (tenant_id, user_id)
+
+### subscription_limits
+
+| Column | Type | Empty allowed |
+|---|---|---|
+| id | bigint unsigned | no |
+| tenant_id | bigint unsigned | no |
+| subscription_id | bigint unsigned | no |
+| key | varchar(20) | no |
+| value | int unsigned | yes |
+
+- Unique: tenant_id, id; tenant_id, subscription_id, key
+- Points to: tenant_id, subscription_id → subscriptions (tenant_id, id); tenant_id → tenants (id)
+
+### subscriptions
+
+| Column | Type | Empty allowed |
+|---|---|---|
+| id | bigint unsigned | no |
+| tenant_id | bigint unsigned | no |
+| plan_id | bigint unsigned | no |
+| starts_on | date | yes |
+| trial_days | smallint unsigned | no |
+| trial_ends_on | date | yes |
+| ends_on | date | yes |
+| is_current | tinyint(1) | yes |
+| created_at | timestamp | yes |
+| updated_at | timestamp | yes |
+
+- Unique: tenant_id, id; tenant_id, is_current
+- Index: plan_id
+- Points to: plan_id → plans (id); tenant_id → tenants (id)
 
 ### suppliers
 
@@ -798,12 +861,29 @@ through `StockService`, which writes the movement and the balance together.
 - Unique: tenant_id, group; tenant_id, id
 - Points to: tenant_id → tenants (id)
 
+### tenant_user_memberships
+
+| Column | Type | Empty allowed |
+|---|---|---|
+| id | bigint unsigned | no |
+| tenant_id | bigint unsigned | no |
+| user_id | bigint unsigned | no |
+| status | enum('active','inactive') | no |
+| last_login_at | timestamp | yes |
+| created_at | timestamp | yes |
+| updated_at | timestamp | yes |
+
+- Unique: tenant_id, id; tenant_id, user_id
+- Index: user_id
+- Points to: tenant_id → tenants (id); user_id → users (id)
+
 ### tenants
 
 | Column | Type | Empty allowed |
 |---|---|---|
 | id | bigint unsigned | no |
 | public_code | varchar(20) | no |
+| business_code | varchar(20) | no |
 | business_name | varchar(255) | no |
 | owner_name | varchar(255) | no |
 | mobile | varchar(10) | no |
@@ -812,26 +892,29 @@ through `StockService`, which writes the movement and the balance together.
 | state_id | bigint unsigned | no |
 | district | varchar(100) | no |
 | pin_code | char(6) | no |
-| industry_id | bigint unsigned | no |
-| plan_id | bigint unsigned | no |
+| industry_id | bigint unsigned | yes |
 | gst_status | enum('registered','composition','unregistered') | no |
 | gstin | char(15) | yes |
 | logo_path | varchar(255) | yes |
 | signature_path | varchar(255) | yes |
 | financial_year_start_month | tinyint unsigned | no |
 | language | enum('en','ta') | no |
-| status | enum('trial','active','suspended','cancelled') | no |
-| trial_ends_at | timestamp | yes |
+| timezone | varchar(64) | no |
+| currency | char(3) | no |
+| status | enum('draft','pending','active','suspended','archived') | no |
+| created_via | enum('sign_up','platform') | no |
+| activated_at | timestamp | yes |
 | suspended_at | timestamp | yes |
 | suspension_reason | varchar(500) | yes |
+| archived_at | timestamp | yes |
 | support_access_enabled | tinyint(1) | no |
 | config_version | int unsigned | no |
 | created_at | timestamp | yes |
 | updated_at | timestamp | yes |
 
-- Unique: public_code
-- Index: gstin; industry_id; plan_id; state_id; status
-- Points to: industry_id → industries (id); plan_id → plans (id); state_id → states (id)
+- Unique: business_code; public_code
+- Index: gstin; industry_id; state_id; status
+- Points to: industry_id → industries (id); state_id → states (id)
 
 ### units
 
@@ -858,26 +941,23 @@ through `StockService`, which writes the movement and the balance together.
 
 - Unique: tenant_id, id; tenant_id, user_id, role_id
 - Index: tenant_id, role_id
-- Points to: tenant_id, role_id → roles (tenant_id, id); tenant_id → tenants (id); tenant_id, user_id → users (tenant_id, id)
+- Points to: tenant_id, role_id → roles (tenant_id, id); tenant_id → tenants (id); tenant_id, user_id → tenant_user_memberships (tenant_id, user_id)
 
 ### users
 
 | Column | Type | Empty allowed |
 |---|---|---|
 | id | bigint unsigned | no |
-| tenant_id | bigint unsigned | no |
 | name | varchar(255) | no |
+| login_id | varchar(32) | yes |
 | email | varchar(255) | yes |
 | mobile | varchar(10) | yes |
 | email_verified_at | timestamp | yes |
 | password | varchar(255) | no |
 | language | enum('en','ta') | no |
-| is_active | tinyint(1) | no |
 | must_change_password | tinyint(1) | no |
-| last_login_at | timestamp | yes |
 | remember_token | varchar(100) | yes |
 | created_at | timestamp | yes |
 | updated_at | timestamp | yes |
 
-- Unique: email; mobile; tenant_id, id
-- Points to: tenant_id → tenants (id)
+- Unique: email; login_id; mobile

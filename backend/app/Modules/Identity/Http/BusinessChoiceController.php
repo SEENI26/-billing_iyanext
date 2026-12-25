@@ -33,7 +33,8 @@ class BusinessChoiceController
             throw $problem;
         }
 
-        $request->session()->regenerate();
+        // The same session goes on. A new one would leave the old one signed in, and a late answer to
+        // an earlier request could bring it back, with the choice before.
         $this->choice->choose($business, $request->session());
         $logins->record($user, $business, 'success', $request);
 
