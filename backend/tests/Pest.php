@@ -4,7 +4,10 @@ use App\Modules\Access\Models\Role;
 use App\Modules\Identity\IdentityLookup;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\RegistrationService;
+use App\Modules\IndustryConfig\Models\Module;
 use App\Modules\IndustryConfig\Models\State;
+use App\Modules\IndustryConfig\Models\TenantModule;
+use App\Modules\IndustryConfig\TenantConfigurator;
 use App\Modules\Subscription\Models\Subscription;
 use App\Modules\Subscription\SubscriptionService;
 use App\Modules\Tenancy\Models\Tenant;
@@ -48,6 +51,16 @@ function makeUser(Tenant $tenant, array $overrides = []): User
     return asTenant($tenant, fn () => User::create($overrides + [
         'name' => 'Person', 'email' => uniqid().'@example.test', 'mobile' => '9'.random_int(100000000, 999999999), 'password' => 'Secret123',
     ]));
+}
+
+/** Gives a business these modules as well, or takes them away. */
+function changeModules(Tenant $tenant, array $add = [], array $remove = []): void
+{
+    asTenant($tenant->fresh(), function () use ($add, $remove) {
+        $ids = TenantModule::where('enabled', true)->pluck('module_id');
+        $has = Module::whereIn('id', $ids)->pluck('key')->all();
+        app(TenantConfigurator::class)->assign(array_values(array_diff([...$has, ...$add], $remove)));
+    });
 }
 
 /** The business a person works in, for people who work in one. */

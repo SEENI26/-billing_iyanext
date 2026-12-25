@@ -90,7 +90,7 @@ class BusinessController
             'industry' => Industry::find($business->industry_id)->only(['id', 'name']),
             'plan' => $this->subscriptions->current($business)?->plan->only(['id', 'name']),
             'users_count' => $this->context->run($business, fn () => User::count()),
-            'modules' => array_values(array_map(fn ($m) => array_intersect_key($m, array_flip(['key', 'name', 'group', 'is_core', 'is_active'])) + [
+            'modules' => array_values(array_map(fn ($m) => array_intersect_key($m, array_flip(['key', 'name', 'description', 'group', 'needs', 'is_core', 'is_active', 'is_built', 'requires_gstin'])) + [
                 'chosen' => $m['is_core'] || (bool) $offered->get($m['id'])?->enabled, 'offered' => $m['is_core'] || $offered->has($m['id']), 'working' => in_array($m['key'], $on, true),
             ], $catalogue->modules())),
         ]]);
@@ -126,12 +126,12 @@ class BusinessController
         return new JsonResponse(null, 204);
     }
 
-    public function module(Request $request, Tenant $business, string $module): JsonResponse
+    public function modules(Request $request, Tenant $business): JsonResponse
     {
-        $on = $request->validate(['enabled' => ['required', 'boolean']])['enabled'];
+        $keys = $request->validate(['modules' => ['present', 'array', 'list'], 'modules.*' => ['string', 'max:60', 'distinct']])['modules'];
         // The configurator writes the business's own log.
-        $this->context->run($business, fn () => $this->configurator->setModule($module, $on, 'platform'));
-        $this->audit->record($on ? 'module.enabled' : 'module.disabled', $business, [], ['module' => $module], $business);
+        $change = $this->context->run($business, fn () => $this->configurator->assign($keys));
+        $this->audit->record('business.modules_changed', $business, ['removed' => $change['removed']], ['added' => $change['added']], $business);
 
         return new JsonResponse(null, 204);
     }

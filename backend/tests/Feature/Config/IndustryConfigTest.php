@@ -37,7 +37,7 @@ it('gives each industry its own fields and nothing irrelevant', function () {
 });
 
 it('resolves every seeded industry, in English and Tamil', function () {
-    expect(Industry::count())->toBe(16);
+    expect(Industry::count())->toBe(17);
     foreach (Industry::pluck('key') as $key) {
         $config = ($this->config)($key)->forPermissions(app(Catalogue::class)->permissionKeys());
         $labelled = [...$config['menu'], ...array_merge(...array_values($config['fields'])), ...$config['document_columns']['tax_invoice'], ...$config['widgets']];
@@ -69,7 +69,7 @@ it('drops a module the plan leaves out, and one switched off for everyone', func
     expect($resolver->for($tenant)->hasModule('warranty'))->toBeFalse();
 
     $basic = Plan::create(['key' => 'basic', 'name' => 'Basic', 'includes_all_modules' => false]);
-    $basic->modules()->attach(Module::where('key', 'tech_specs')->value('id'));
+    $basic->modules()->attach(Module::whereIn('key', ['products', 'customers', 'sales', 'tech_specs'])->pluck('id'));
     subscribe($tenant, ['plan_id' => $basic->id]);
     expect($resolver->for($tenant)->modules)->toContain('tech_specs', 'sales')->not->toContain('installation');
 });
@@ -77,7 +77,7 @@ it('drops a module the plan leaves out, and one switched off for everyone', func
 it('keeps platform edits when the catalogue is loaded again', function () {
     Industry::where('key', 'solar')->update(['name' => 'Solar Dealers']);
     $this->seed(CatalogueSeeder::class);
-    expect(Industry::where('key', 'solar')->value('name'))->toBe('Solar Dealers')->and(Industry::count())->toBe(16);
+    expect(Industry::where('key', 'solar')->value('name'))->toBe('Solar Dealers')->and(Industry::count())->toBe(17);
 });
 
 it('adds a new field to a module that is already installed and keeps console edits', function () {

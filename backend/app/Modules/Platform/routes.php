@@ -27,7 +27,7 @@ Route::prefix('platform')->name('platform.')->group(function () {
         Route::post('businesses/{business}/suspend', [BusinessController::class, 'suspend'])->name('businesses.suspend');
         Route::post('businesses/{business}/extend-trial', [BusinessController::class, 'extendTrial'])->name('businesses.extend-trial');
         Route::put('businesses/{business}/plan', [BusinessController::class, 'plan'])->name('businesses.plan');
-        Route::put('businesses/{business}/modules/{module}', [BusinessController::class, 'module'])->name('businesses.module');
+        Route::put('businesses/{business}/modules', [BusinessController::class, 'modules'])->name('businesses.modules');
 
         Route::get('plans', [CatalogueController::class, 'plans'])->name('plans.index');
         Route::post('plans', [CatalogueController::class, 'savePlan'])->name('plans.store');

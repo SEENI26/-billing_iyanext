@@ -8,6 +8,11 @@ export const STATE: Record<State, string> = {
   trial_ended: 'Trial ended', expired: 'Expired', suspended: 'Suspended', archived: 'Archived',
 }
 const TONE: Partial<Record<State, 'good' | 'info' | 'warn'>> = { active: 'good', trial: 'info', draft: 'info', pending: 'warn', not_started: 'warn' }
+/** The colour each state takes in a chart: the healthy ones in carbon, the waiting ones in yellow, the stopped ones in pink. */
+export const STATE_INK: Record<State, string> = {
+  active: '#26399a', trial: '#6d7fd0', draft: '#b7c0ea', pending: '#e3c84a', not_started: '#f7e38b',
+  trial_ended: '#e79fb6', expired: '#d4728f', suspended: '#b02323', archived: '#8a92ad',
+}
 
 export const StateTag = ({ state }: { state: State }) => <Tag tone={TONE[state] ?? 'bad'}>{STATE[state]}</Tag>
 
@@ -19,9 +24,9 @@ export function Loaded<T>({ query, children }: { query: UseQueryResult<T>; child
 
 export function Table({ head, children, label }: { head: string[]; children: ReactNode; label: string }) {
   return (
-    <div className="overflow-x-auto rounded-control bg-white" role="region" aria-label={label} tabIndex={0}>
-      <table className="w-full [&_td]:px-4 [&_td]:py-3 [&_td]:align-top [&_th]:px-4 [&_th]:py-3 [&_tr]:border-b [&_tr]:border-rule [&_tbody_tr:last-child]:border-0">
-        <thead><tr className="text-left">{head.map((h) => <th key={h} className="whitespace-nowrap font-semibold">{h}</th>)}</tr></thead>
+    <div className="overflow-x-auto rounded-control border border-rule bg-white" role="region" aria-label={label} tabIndex={0}>
+      <table className="w-full [&_td]:px-4 [&_td]:py-3 [&_td]:align-top [&_th]:px-4 [&_th]:py-2.5 [&_tr]:border-b [&_tr]:border-rule [&_tbody_tr:last-child]:border-0 [&_tbody_tr:hover]:bg-desk/60">
+        <thead className="bg-desk/70"><tr className="text-left">{head.map((h) => <th key={h} className="whitespace-nowrap text-[0.9rem] font-semibold text-soft">{h}</th>)}</tr></thead>
         <tbody>{children}</tbody>
       </table>
     </div>

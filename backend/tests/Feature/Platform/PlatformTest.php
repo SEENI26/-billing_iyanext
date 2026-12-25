@@ -109,9 +109,10 @@ it('extends a trial and switches a module on for one business only', function ()
     ($this->asAdmin)();
     $this->postJson("$this->url/extend-trial", ['until' => now()->subDay()->toDateString()])->assertUnprocessable();
     $this->postJson("$this->url/extend-trial", ['until' => now()->addDays(40)->toDateString()])->assertNoContent();
-    $this->putJson("$this->url/modules/flavours", ['enabled' => true])->assertNoContent();
-    $has = fn ($t) => asTenant($t, fn () => TenantModule::pluck('module_id'))->count();
-    expect($has($this->tenant))->toBeGreaterThan($has($other));
+    $has = array_column(array_filter($this->getJson($this->url)->json('data.modules'), fn ($m) => $m['chosen'] && ! $m['is_core']), 'key');
+    $this->putJson("$this->url/modules", ['modules' => [...$has, 'flavours']])->assertNoContent();
+    $rows = fn ($t) => asTenant($t, fn () => TenantModule::pluck('module_id'))->count();
+    expect($rows($this->tenant))->toBeGreaterThan($rows($other));
     expect(collect($this->getJson($this->url)->json('data.modules'))->firstWhere('key', 'flavours')['working'])->toBeTrue();
 });
 
