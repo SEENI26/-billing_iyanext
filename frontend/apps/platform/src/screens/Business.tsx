@@ -3,7 +3,11 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { api, problemOf, read, useAct } from '../api'
+import { readable } from './AuditLog'
 import { Loaded, type State, StateTag, When } from './parts'
+
+/** What each area of modules is called on the page. */
+const AREA: Record<string, string> = { core: 'Core', products: 'Products', selling: 'Selling', buying: 'Buying', stock: 'Stock', people: 'People', accounts: 'Accounts', compliance: 'Compliance', service: 'Service' }
 
 interface Detail {
   id: number; public_code: string; business_name: string; owner_name: string; mobile: string; email: string; address: string; district: string; pin_code: string; state: string
@@ -30,34 +34,49 @@ function View({ b }: { b: Detail }) {
     if (enabled) add(key)
     return api.put(`/businesses/${b.id}/modules`, { modules: [...on] })
   }, 'Modules changed')
-  const rows: [string, React.ReactNode][] = [
-    ['Owner', b.owner_name], ['Mobile', b.mobile], ['Email', b.email], ['Address', `${b.address}, ${b.district}, ${b.state} ${b.pin_code}`], ['Industry', b.industry.name],
-    ['GST', b.gstin ?? 'Not registered'], ['Plan', b.plan.name], ['Users', `${b.users_count}${b.plan.user_limit ? ` of ${b.plan.user_limit}` : ''}`], ['Joined', <When key="j" at={b.created_at} />], ['Business code', b.public_code],
+  type Row = [string, React.ReactNode]
+  const groups: [string, Row[]][] = [
+    ['Contact', [['Owner', b.owner_name], ['Mobile', b.mobile], ['Email', b.email]]],
+    ['Location', [['Address', b.address], ['District', b.district], ['State and PIN', `${b.state} ${b.pin_code}`], ['GST', b.gstin ?? 'Not registered']]],
+    ['Subscription', [['Plan', b.plan.name], ['Users', `${b.users_count}${b.plan.user_limit ? ` of ${b.plan.user_limit}` : ''}`], ['Industry', b.industry.name], ['Joined', <When key="j" at={b.created_at} />], ['Business code', b.public_code]]],
   ]
+  const areas = [...new Set(b.modules.filter((m) => !m.is_core).map((m) => m.group))]
   return (
     <>
       <PageTitle action={<StateTag state={b.status} />}>{b.business_name}</PageTitle>
       <div className="space-y-6">
         {b.status === 'suspended' && <Notice tone="bad">Suspended {b.suspended_at && <>on <When at={b.suspended_at} /></>}: {b.suspension_reason}</Notice>}
         {activate.error && <Notice tone="bad">{problemOf(activate.error)}</Notice>}
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {b.status !== 'active' && <Button busy={activate.isPending} onClick={() => activate.mutate()}>Activate</Button>}
           <Button look="plain" onClick={() => setAsking('plan')}>Change plan</Button>
           <Button look="plain" onClick={() => setAsking('trial')}>Extend trial</Button>
           <Button look="plain" disabled={!b.support_access_enabled} onClick={() => setAsking('support')}>Open for support</Button>
-          {b.status !== 'suspended' && <Button look="danger" onClick={() => setAsking('suspend')}>Suspend</Button>}
+          {!b.support_access_enabled && <p className="text-soft">The owner has not allowed support access.</p>}
+          {b.status !== 'suspended' && <Button look="danger" className="sm:ml-auto" onClick={() => setAsking('suspend')}>Suspend</Button>}
         </div>
-        {!b.support_access_enabled && <p className="text-soft">The owner has not allowed support access.</p>}
-        <Panel><dl className="grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">{rows.map(([k, v]) => <div key={k}><dt className="text-soft">{k}</dt><dd className="figures break-words">{v}</dd></div>)}</dl></Panel>
+        <div className="grid gap-4 lg:grid-cols-3">
+          {groups.map(([name, rows]) => (
+            <Panel key={name} className="border border-rule">
+              <h2 className="mb-3 text-lg">{name}</h2>
+              <dl className="space-y-2.5">{rows.map(([k, v]) => <div key={k} className="grid grid-cols-[7.5rem_1fr] gap-3"><dt className="text-soft">{k}</dt><dd className="figures min-w-0 break-words">{v}</dd></div>)}</dl>
+            </Panel>
+          ))}
+        </div>
         <section>
           <h2 className="mb-2 text-xl">Modules</h2>
           {module.error && <div className="mb-3"><Notice tone="bad">{problemOf(module.error)}</Notice></div>}
-          <ul className="grid gap-x-8 rounded-control bg-white p-4 sm:grid-cols-2 sm:px-6">
-            {b.modules.filter((m) => !m.is_core).map((m) => (
-              <li key={m.key} className="flex items-center justify-between gap-3 border-b border-rule py-1"><span>{m.name} {!m.is_built && <Tag>Not built yet</Tag>} {m.chosen && !m.working && <Tag tone="warn">Not available on this plan or GST status</Tag>}</span>
-                <Switch hideLabel label={m.name} checked={m.chosen} disabled={module.isPending} onChange={(enabled) => module.mutate({ key: m.key, enabled })} /></li>
+          <div className="grid gap-4 rounded-control border border-rule bg-white p-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-3">
+            {areas.map((area) => (
+              <div key={area}>
+                <h3 className="border-b border-rule pb-1.5 text-[0.9rem] font-semibold text-soft">{AREA[area] ?? readable(area)}</h3>
+                <ul>{b.modules.filter((m) => !m.is_core && m.group === area).map((m) => (
+                  <li key={m.key} className="flex items-center justify-between gap-3 border-b border-rule/60 py-1 last:border-0"><span>{m.name} {!m.is_built && <Tag>Not built yet</Tag>} {m.chosen && !m.working && <Tag tone="warn">Not available on this plan or GST status</Tag>}</span>
+                    <Switch hideLabel label={m.name} checked={m.chosen} disabled={module.isPending} onChange={(enabled) => module.mutate({ key: m.key, enabled })} /></li>
+                ))}</ul>
+              </div>
             ))}
-          </ul>
+          </div>
         </section>
       </div>
       <Ask b={b} asking={asking} onClose={() => setAsking(null)} />
