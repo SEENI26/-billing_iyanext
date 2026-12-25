@@ -8,7 +8,7 @@ import { api } from './api'
 import { App } from './App'
 import { type Me, queryClient } from './session'
 
-const me: Me = { id: 1, name: 'Meena', email: 'meena@example.test', mobile: null, language: 'en', must_change_password: false, email_verified: true }
+const me: Me = { id: 1, name: 'Meena', email: 'meena@example.test', mobile: null, login_id: null, language: 'en', must_change_password: false, email_verified: true, business: { public_code: 'AAA', business_name: 'Meena Stores' }, must_choose_business: false, can_switch_business: false }
 const column = { key: 'product', label: 'Product', label_ta: 'பொருள்', is_numeric: false }
 const config: EffectiveConfig = {
   version: '1.1', modules: [], capabilities: [], widgets: [], permissions: ['settings.view', 'settings.edit'],
@@ -18,7 +18,7 @@ const config: EffectiveConfig = {
   ],
   fields: { product: [], customer: [], supplier: [], document: [], document_line: [] },
   document_columns: { invoice: [column] }, document_types: [{ key: 'invoice', label: 'Invoice', label_ta: 'பில்' }],
-  business: { name: 'Meena Stores', status: 'active', trial_ends_at: null, has_logo: false },
+  business: { name: 'Meena Stores', code: 'AAA', status: 'active', currency: 'INR', timezone: 'Asia/Kolkata', today: '2026-12-25', ends_on: null, ends_soon: false, has_logo: false },
 }
 const signedOut = new ApiError('Sign in first', 401, 'unauthenticated', {})
 
@@ -86,6 +86,62 @@ it('tells someone who is shut out why, and lets them try again or sign out', asy
   expect(await screen.findByRole('navigation', { name: 'Menu' })).toBeInTheDocument()
 })
 
+it('asks someone with several businesses which one, and names why one is shut', async () => {
+  answers['/auth/me'] = new ApiError('Choose the business you want to work in.', 409, 'choose_business', {})
+  answers['/auth/businesses'] = [{ code: 'AAA', name: 'Meena Stores', problem: null }, { code: 'BBB', name: 'Meena Solar', problem: { code: 'subscription_expired', message: 'Your subscription has ended.' } }]
+  const post = vi.spyOn(api, 'post').mockRejectedValue(new ApiError('Not now', 403, 'tenant_suspended', {}))
+  open()
+  expect(await screen.findByRole('heading', { name: 'Choose a business' })).toBeVisible()
+  expect(await screen.findByRole('button', { name: /Meena Solar.*Your subscription has ended/ })).toBeDisabled()
+  await userEvent.click(screen.getByRole('button', { name: 'Meena Stores' }))
+  expect(post).toHaveBeenCalledWith('/auth/businesses/select', { code: 'AAA' })
+  expect(await screen.findByRole('alert')).toHaveTextContent('Not now')
+})
+
+it('offers another business when the one in use is shut', async () => {
+  answers['/auth/me'] = new ApiError('Your subscription has ended.', 403, 'subscription_expired', {})
+  answers['/auth/businesses'] = [{ code: 'BBB', name: 'Meena Solar', problem: null }]
+  open()
+  await userEvent.click(await screen.findByRole('button', { name: 'Change business' }))
+  expect(await screen.findByRole('button', { name: 'Meena Solar' })).toBeEnabled()
+})
+
+it('opens an invitation: a new person chooses a password, someone with an account gives theirs', async () => {
+  answers['/auth/me'] = signedOut
+  const preview = { business: 'Suriya Solar', name: 'Ravi', email: 'ravi@example.test', role: { name: 'Cashier', name_ta: 'காசாளர்' }, language: 'en', has_account: false }
+  const post = vi.spyOn(api, 'post').mockImplementation(async (path) => ({ data: path.endsWith('check') ? { data: preview } : { data: null, signed_in: false } }))
+  const view = open('/invitation#secret')
+  expect(await screen.findByRole('heading', { name: 'Join Suriya Solar' })).toBeVisible()
+  expect(screen.getByText('You are joining as Cashier.')).toBeVisible()
+  expect(post).toHaveBeenCalledWith('/auth/invitations/check', { token: 'secret' })
+  await userEvent.type(screen.getByLabelText('Password'), 'secret123')
+  await userEvent.click(screen.getByRole('button', { name: 'Join and sign in' }))
+  expect(await screen.findByText('The two passwords are different')).toBeVisible()
+  await userEvent.type(screen.getByLabelText('Repeat the password'), 'secret123')
+  await userEvent.click(screen.getByRole('button', { name: 'Join and sign in' }))
+  expect(await screen.findByText(/You can sign in from the day/)).toBeVisible()
+  view.unmount()
+
+  queryClient.clear()
+  preview.has_account = true
+  open('/invitation#second')
+  expect(await screen.findByText(/You already have an account/)).toBeVisible()
+  expect(screen.queryByLabelText('Repeat the password')).toBeNull()
+})
+
+it('says when an invitation no longer works', async () => {
+  answers['/auth/me'] = signedOut
+  vi.spyOn(api, 'post').mockRejectedValue(new ApiError('This invitation has run out. Ask for a new one.', 422, 'invitation_expired', {}))
+  open('/invitation#old')
+  expect(await screen.findByRole('alert')).toHaveTextContent('This invitation has run out.')
+})
+
+it('warns before the subscription ends', async () => {
+  answers['/tenant/config'] = { ...config, business: { ...config.business, ends_on: '2026-12-31', ends_soon: true } }
+  open()
+  expect(await screen.findByText('Your subscription ends on 31 Dec 2026. Please contact us to renew it.')).toBeVisible()
+})
+
 it('says what is missing, then why the server refused, in the chosen language', async () => {
   answers['/auth/me'] = signedOut
   let refuse!: (reason: ApiError) => void
@@ -134,7 +190,7 @@ it('asks for a GSTIN only from a GST-registered business, and keeps the state in
   await userEvent.click(await screen.findByRole('button', { name: 'Continue' }))
   expect(await screen.findAllByText('Fill this in')).not.toHaveLength(0)
 
-  for (const [label, value] of [['Business name', 'Meena Stores'], ["Owner's name", 'Meena'], ['Mobile number', '98765 43210'], ['Email', 'm@example.test'], ['Password', 'secret123'], ['Repeat the password', 'secret123']] as const) {
+  for (const [label, value] of [['Business name', 'Meena Stores'], ["Owner's name", 'Meena'], ['Mobile number', '98765 43210'], ['Email', 'm@example.test']] as const) {
     await userEvent.type(screen.getByLabelText(label), value)
   }
   await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
@@ -154,9 +210,16 @@ it('asks for a GSTIN only from a GST-registered business, and keeps the state in
   await userEvent.click(screen.getByRole('radio', { name: 'Not registered' }))
   expect(screen.queryByLabelText('GSTIN')).toBeNull()
   await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
-  await userEvent.click(await screen.findByRole('button', { name: 'Create my business' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Send my request' }))
 
   // The server's complaint is about step 1, so that is where the person lands.
   expect(await screen.findByText('Already registered')).toBeVisible()
   expect(post).toHaveBeenCalledWith('/register', expect.objectContaining({ industry: 'any', state_id: 7, gst_status: 'unregistered', invoice_start: 1, prices_include_tax: false }))
+  expect(post.mock.calls[0]![1]).not.toHaveProperty('password')
+
+  post.mockResolvedValue({ data: { message: 'We have your request.' } })
+  for (let i = 0; i < 2; i++) await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Send my request' }))
+  expect(await screen.findByText('We have your request.')).toBeVisible()
+  expect(screen.getByText(/m@example.test/)).toBeVisible()
 })

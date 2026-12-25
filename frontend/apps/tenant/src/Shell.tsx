@@ -62,12 +62,13 @@ export function Reminders() {
   const me = useMe().data!
   const toast = useToast()
   const resend = useMutation({ mutationFn: () => api.post('/auth/resend-verification'), onSuccess: () => toast.show(t('verification_sent')), onError: (e) => toast.show(e.message, 'bad') })
-  const ends = config.business.status === 'trial' ? config.business.trial_ends_at : null
+  const { status, ends_on, ends_soon } = config.business
+  const ends = status === 'trial' || ends_soon ? ends_on : null
 
   if (me.email_verified && !ends) return null
   return (
     <div className="mb-6 space-y-2">
-      {ends && <Notice>{t('trial_until', { date: date(ends) })}</Notice>}
+      {ends && <Notice tone={ends_soon ? 'warn' : undefined}>{t(status === 'trial' ? 'trial_until' : 'subscription_until', { date: date(ends) })}</Notice>}
       {!me.email_verified && <Notice tone="warn" action={<Button look="plain" busy={resend.isPending} onClick={() => resend.mutate()}>{t('send_again')}</Button>}>{t('verify_email', { email: me.email ?? '' })}</Notice>}
     </div>
   )

@@ -54,10 +54,12 @@ export function Login() {
   )
 }
 
+export const useAbout = () => useQuery({ queryKey: ['about'], queryFn: () => read<About>('/about'), retry: false, staleTime: 300_000 })
+
 /** Only the platform decides whether a business may sign itself up. Until the server says it is closed, it is open. */
 function SignUp() {
   const { t } = useLanguage()
-  const about = useQuery({ queryKey: ['about'], queryFn: () => read<About>('/about'), retry: false, staleTime: 300_000 })
+  const about = useAbout()
   if (about.isPending) return <p aria-hidden>&nbsp;</p>
   if (about.data?.sign_up_open === false) {
     const { support_email: email, support_phone: phone } = about.data

@@ -7,14 +7,14 @@ export class ApiError extends Error {
   }
 }
 
-interface Options { baseURL: string; csrfPath: string; xsrfCookie: string; language: () => string; offline: () => string }
+interface Options { baseURL: string; csrfPath: string; xsrfCookie: string; language: () => string; offline: () => string; headers?: (url?: string) => Record<string, string> }
 
-export function createApiClient({ baseURL, csrfPath, xsrfCookie, language, offline }: Options): AxiosInstance {
+export function createApiClient({ baseURL, csrfPath, xsrfCookie, language, offline, headers }: Options): AxiosInstance {
   const client = axios.create({ baseURL, withCredentials: true, withXSRFToken: true, xsrfCookieName: xsrfCookie, xsrfHeaderName: 'X-XSRF-TOKEN', headers: { Accept: 'application/json' } })
   const refreshToken = () => axios.get(csrfPath, { withCredentials: true })
 
   client.interceptors.request.use(async (config) => {
-    config.headers.set('Accept-Language', language())
+    config.headers.set({ 'Accept-Language': language(), ...headers?.(config.url) })
     if (config.method !== 'get' && !document.cookie.includes(`${xsrfCookie}=`)) await refreshToken().catch(() => undefined)
     return config
   })

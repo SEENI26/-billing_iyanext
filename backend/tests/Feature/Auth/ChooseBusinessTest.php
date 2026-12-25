@@ -96,3 +96,15 @@ it('records failed attempts for every business of the person', function () {
     $this->postJson('/api/v1/auth/login', ['login' => 'p@shop.test', 'password' => 'nope']);
     expect(($this->outcomes)($this->a))->toBe(['failed'])->and(($this->outcomes)($this->b))->toBe(['failed']);
 });
+
+it('refuses a page still showing the business before, so its records cannot land in the new one', function () {
+    ($this->login)();
+    ($this->send)('POST', 'businesses/select', ['code' => $this->b->public_code])->assertOk();
+    $this->withHeaders(['X-Business' => $this->a->public_code]);
+    ($this->send)('GET', 'me')->assertConflict()->assertJsonPath('code', 'business_changed');
+    // Naming a business opens nothing, not even one that exists.
+    $this->withHeaders(['X-Business' => $this->other->public_code]);
+    ($this->send)('GET', 'me')->assertConflict();
+    $this->withHeaders(['X-Business' => $this->b->public_code]);
+    ($this->send)('GET', 'me')->assertOk()->assertJsonPath('data.business.business_name', 'Beta');
+});

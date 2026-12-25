@@ -3,7 +3,7 @@ import { PASSWORD, register, signIn, words } from './helpers'
 
 // Each kind of business: its bill, column by column, a field and a module of its own, and a field of another trade.
 const TRADES = [
-  { industry: 'Solar & Electrical Dealer', columns: ['Product', 'Model', 'Capacity', 'Serial Number', 'Quantity', 'Rate', 'GST', 'Amount'], field: 'Wattage', module: 'Project Quotations', not: 'Flavour' },
+  { industry: 'Solar Retail', columns: ['Product', 'Model', 'Capacity', 'Serial Number', 'Quantity', 'Rate', 'GST', 'Amount'], field: 'Wattage', module: 'Project Quotations', not: 'Flavour' },
   { industry: 'Grocery Shop', columns: ['Product', 'Barcode', 'Quantity', 'MRP', 'Discount', 'GST', 'Amount'], field: 'Sold by weight', module: 'Sale by Weight', not: 'Wattage' },
   { industry: 'Stationery Shop', columns: ['Product', 'Brand', 'Pack', 'Quantity', 'Rate', 'Discount', 'GST', 'Amount'], field: 'Pieces per pack', module: 'Wholesale & Retail Pricing', not: 'Wattage' },
   { industry: 'Medical Shop', columns: ['Product', 'Batch', 'Expiry', 'Quantity', 'MRP', 'Discount', 'GST', 'Amount'], field: 'Composition', module: 'Medicine Details', not: 'Flavour' },

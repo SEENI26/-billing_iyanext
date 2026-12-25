@@ -1,6 +1,7 @@
 import i18next from 'i18next'
 import { useCallback } from 'react'
 import { initReactI18next, useTranslation } from 'react-i18next'
+import { formatDate } from './format'
 import en from './i18n/en.json'
 import ta from './i18n/ta.json'
 import type { Labelled, Language, Named } from './types'
@@ -37,7 +38,7 @@ export function useLanguage() {
     label: (item: Labelled) => (language === 'ta' && item.label_ta) || item.label,
     named: (item: { name: string; name_ta?: string | null }) => (language === 'ta' && item.name_ta) || item.name,
     text: (enText: string, taText: string) => (language === 'ta' && taText) || enText,
-    date: (iso: string, withTime = false) => new Intl.DateTimeFormat(language === 'ta' ? 'ta-IN' : 'en-IN', { dateStyle: 'medium', ...(withTime ? { timeStyle: 'short' as const } : {}) }).format(new Date(iso)),
+    date: (iso: string, withTime = false) => formatDate(iso, language, withTime),
   }
 }
 export type { Named }

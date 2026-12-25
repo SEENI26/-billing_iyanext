@@ -26,6 +26,9 @@ class ActivityController
         $visible = $user instanceof User ? $fields->for('product', $user) : array_filter($fields->all('product'), fn ($f) => $f['permission'] === null);
         $secret = array_flip(array_diff(array_column($fields->all('product'), 'key'), array_column($visible, 'key')));
         foreach ($page as $entry) {
+            if ($entry->actor_type === 'platform') {
+                $entry->actor_name = __('Platform support');
+            }
             if ($entry->entity_type === 'product') {
                 $entry->before = array_diff_key($entry->before ?? [], $secret) ?: null;
                 $entry->after = array_diff_key($entry->after ?? [], $secret) ?: null;
