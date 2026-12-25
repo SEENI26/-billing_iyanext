@@ -20,6 +20,9 @@
         <testsuite name="Concurrency">
             <directory>tests/Concurrency</directory>
         </testsuite>
+        <testsuite name="Upgrade">
+            <directory>tests/Upgrade</directory>
+        </testsuite>
     </testsuites>
     <source>
         <include>

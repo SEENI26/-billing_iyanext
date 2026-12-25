@@ -93,7 +93,7 @@ function Editor({ industry, catalogue, onDone }: { industry: Industry | null; ca
           </Panel>
           <Panel>
             <h2 className="mb-1 text-xl">Modules</h2>
-            <p className="mb-3 text-soft">On: works from the first day. Offered: the owner can switch it on.</p>
+            <p className="mb-3 text-soft">On: works from the first day. Offered: suggested when a business is created, but left off.</p>
             {all.filter((m) => !m.is_core && m.is_active).map((m) => {
               const choice = on.has(m.key) ? 'on' : offered.has(m.key) ? 'offered' : 'no'
               const forced = !state.has(m.key) && choice !== 'no'

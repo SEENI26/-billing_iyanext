@@ -38,7 +38,7 @@ it('has a text for every key the screens use', () => {
 
 it('names no industry: what a business sees comes only from the server', () => {
   const catalogue = readFileSync(join(root, '../backend/database/catalogue/industries.php'), 'utf8')
-  const INDUSTRIES = [...catalogue.matchAll(/^ {4}'(\w+)' => \['name'/gm)].map((m) => m[1]!)
+  const INDUSTRIES = [...catalogue.matchAll(/^ {8}'(\w+)' => \['name'/gm)].map((m) => m[1]!)
   expect(INDUSTRIES.length).toBeGreaterThan(10)
   const found = files.flatMap(({ path, text }) => INDUSTRIES.filter((key) => new RegExp(`['"\`]${key}['"\`]`).test(text)).map((key) => `${path}: ${key}`))
   expect(found).toEqual([])

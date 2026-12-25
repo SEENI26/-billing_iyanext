@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)->use(RefreshDatabase::class)->in('Unit', 'Feature', 'Isolation', 'Architecture', 'Performance');
-pest()->extend(TestCase::class)->in('Concurrency');
+pest()->extend(TestCase::class)->in('Concurrency', 'Upgrade');
 
 function makeTenant(array $overrides = []): Tenant
 {
