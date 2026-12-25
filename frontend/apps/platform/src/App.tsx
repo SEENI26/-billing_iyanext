@@ -1,6 +1,6 @@
-import { ApiError, LoadError, Loading } from '@iyanext/ui'
+import { ApiError, Avatar, LoadError, Loading } from '@iyanext/ui'
 import { Building2, ClipboardList, Factory, Layers3, LifeBuoy, LogOut, Menu, PanelsTopLeft, ScrollText, SlidersHorizontal, X } from 'lucide-react'
-import { type ComponentType, useEffect, useState } from 'react'
+import { type ComponentType, useEffect, useRef, useState } from 'react'
 import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router'
 import { api, queryClient, useMe } from './api'
 import { AuditLog } from './screens/AuditLog'
@@ -23,11 +23,25 @@ const GROUPS: [name: string, links: Link[]][] = [
   ['Records', [['/audit', 'Audit log', ScrollText]]],
 ]
 
+/** What a phone keeps at the thumb. The rest is in the menu. */
+const SHORTCUTS: Link[] = [['/', 'Overview', PanelsTopLeft], ['/businesses', 'Businesses', Building2], ['/plans', 'Plans', ClipboardList], ['/support', 'Support', LifeBuoy]]
+const bar = 'flex min-h-[4.25rem] min-w-0 flex-auto flex-col items-center justify-center gap-0.5 px-0.5 text-[0.85rem] leading-tight'
+
 export function App() {
   const me = useMe()
   const [open, setOpen] = useState(false)
+  const opener = useRef<HTMLButtonElement>(null)
+  const closer = useRef<HTMLButtonElement>(null)
   const { pathname } = useLocation()
   useEffect(() => { setOpen(false); window.scrollTo(0, 0) }, [pathname])
+  const close = () => { setOpen(false); requestAnimationFrame(() => opener.current?.focus()) }
+  useEffect(() => {
+    if (!open) return
+    closer.current?.focus()
+    const leave = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
+    document.addEventListener('keydown', leave)
+    return () => document.removeEventListener('keydown', leave)
+  }, [open])
 
   if (me.isPending) return <div className="p-6"><Loading /></div>
   if (me.error instanceof ApiError && me.error.status === 401) return <SignIn />
@@ -35,40 +49,43 @@ export function App() {
   if (me.data.must_set_totp) return <div className="mx-auto max-w-lg px-4 py-10"><Authenticator /></div>
 
   const signOut = async () => { await api.post('/auth/logout').catch(() => undefined); queryClient.clear(); location.assign('/') }
-  const initials = me.data.name.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('')
+  // On a phone the open menu covers the page, so what is behind it must be out of reach too.
+  const behind = open ? 'max-lg:invisible' : ''
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
-      {/* Phone: a bar with the brand and a menu button. Desk: the rail. */}
-      <header className="sticky top-0 z-30 flex items-center gap-3 bg-ink px-4 text-white lg:hidden">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[16.5rem_1fr]">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-control focus:bg-white focus:p-3">Skip to content</a>
+      <header className={`sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-rule bg-white/95 px-4 py-2 backdrop-blur-sm lg:hidden ${behind}`}>
         <Brand />
-        <button type="button" className="ml-auto rounded-control p-2.5 focus-visible:outline-white" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
+        <Avatar name={me.data.name} className="size-9 !rounded-full" />
       </header>
-      {open && <button type="button" aria-label="Close menu" className="fixed inset-0 z-30 bg-ink/40 lg:hidden" onClick={() => setOpen(false)} />}
-      <aside className={`${open ? 'translate-x-0' : '-translate-x-full'} fixed inset-y-0 left-0 z-40 flex w-72 max-w-[85vw] flex-col bg-ink text-white transition-transform motion-reduce:transition-none lg:sticky lg:top-0 lg:h-dvh lg:w-auto lg:translate-x-0`}>
-        <div className="hidden px-5 lg:block"><Brand /></div>
-        <div className="flex items-center justify-between px-4 pt-3 lg:hidden"><span className="text-white/70">Menu</span><button type="button" className="rounded-control p-2.5 focus-visible:outline-white" aria-label="Close menu" onClick={() => setOpen(false)}><X /></button></div>
-        <nav aria-label="Console" className="flex-1 overflow-y-auto px-3 pb-4 pt-2 lg:pt-1">
+
+      {/* A tap on the page already open changes no address, so close on the tap itself too. */}
+      <div id="menu" onClick={(e) => { if ((e.target as Element).closest('a')) setOpen(false) }} className={`${open ? 'fixed inset-0 z-40 flex' : 'hidden'} flex-col border-rule bg-white lg:sticky lg:inset-auto lg:top-0 lg:z-auto lg:flex lg:h-dvh lg:border-r`}>
+        <div className="flex items-center justify-between gap-3 px-5 pb-2 pt-4 lg:pt-5">
+          <Brand />
+          <button ref={closer} type="button" onClick={close} aria-label="Close menu" className="-mr-2 rounded-control p-2.5 text-soft hover:bg-desk lg:hidden"><X /></button>
+        </div>
+        <nav aria-label="Console" className="min-h-0 flex-1 overflow-y-auto px-3 pb-2 pt-4">
           {GROUPS.map(([group, links]) => (
             <div key={group} className="mt-4 first:mt-0">
-              <p className="px-3 pb-1 text-[0.82rem] font-medium text-white/50">{group}</p>
+              <p className="px-3 pb-1 text-[0.9rem] text-soft">{group}</p>
               {links.map(([to, name, Icon]) => (
-                <NavLink key={to} to={to} end={to === '/'} onClick={() => setOpen(false)}
-                  className={({ isActive }) => `relative flex min-h-11 items-center gap-3 rounded-control px-3 font-medium focus-visible:outline-white ${isActive ? 'bg-white/[0.12] text-white before:absolute before:inset-y-2 before:-left-3 before:w-[3px] before:rounded-r before:bg-yellow' : 'text-white/75 hover:bg-white/[0.07] hover:text-white'}`}>
-                  <Icon size={19} strokeWidth={1.75} aria-hidden />{name}
+                <NavLink key={to} to={to} end={to === '/'}
+                  className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-control px-3 transition-colors ${isActive ? 'bg-carbon font-semibold text-white shadow-[0_8px_18px_-10px_rgb(36_84_214/0.8)]' : 'hover:bg-carbon-wash hover:text-carbon'}`}>
+                  <Icon size={20} strokeWidth={1.75} aria-hidden />{name}
                 </NavLink>
               ))}
             </div>
           ))}
         </nav>
-        <div className="border-t border-white/10 p-3">
-          <div className="flex items-center gap-3 px-2 py-2">
-            <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-carbon-wash text-[0.95rem] font-bold text-carbon">{initials}</span>
-            <div className="min-w-0"><p className="truncate font-medium leading-tight">{me.data.name}</p><p className="truncate text-[0.85rem] text-white/60">{me.data.email}</p></div>
-          </div>
-          <button type="button" onClick={() => void signOut()} className="flex min-h-11 w-full items-center gap-3 rounded-control px-3 text-white/75 hover:bg-white/[0.07] hover:text-white focus-visible:outline-white"><LogOut size={19} strokeWidth={1.75} aria-hidden />Sign out</button>
+        <div className="flex items-center gap-3 border-t border-rule p-3 pl-5">
+          <Avatar name={me.data.name} className="size-9 !rounded-full" />
+          <div className="min-w-0 flex-1"><p className="truncate font-medium leading-tight">{me.data.name}</p><p className="truncate text-[0.9rem] leading-tight text-soft">{me.data.email}</p></div>
+          <button type="button" onClick={() => void signOut()} aria-label="Sign out" title="Sign out" className="grid size-11 shrink-0 place-items-center rounded-control text-soft hover:bg-bad-wash hover:text-bad"><LogOut size={20} strokeWidth={1.75} /></button>
         </div>
-      </aside>
-      <main className="min-w-0 px-4 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-9">
+      </div>
+
+      <main id="main" tabIndex={-1} className={`min-w-0 px-4 pb-[calc(var(--bar)+2rem)] pt-5 outline-none sm:px-8 sm:pt-8 ${behind}`}>
         <div className="mx-auto max-w-6xl">
           <Routes>
             <Route path="/" element={<Overview />} />
@@ -87,14 +104,19 @@ export function App() {
           </Routes>
         </div>
       </main>
+
+      <nav aria-label="Shortcuts" className={`bottom-bar fixed inset-x-0 bottom-0 z-30 flex border-t border-rule bg-white/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm lg:hidden ${behind}`}>
+        {SHORTCUTS.map(([to, name, Icon]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `${bar} ${isActive ? 'font-semibold text-carbon' : 'text-soft'}`}><Icon size={22} strokeWidth={1.75} aria-hidden /><span className="max-w-full truncate">{name}</span></NavLink>)}
+        <button ref={opener} type="button" onClick={() => setOpen(true)} aria-expanded={open} aria-controls="menu" className={`${bar} text-soft`}><Menu size={22} strokeWidth={1.75} aria-hidden /><span>Menu</span></button>
+      </nav>
     </div>
   )
 }
 
-/** The IYANEXT eagle, with the console named beside it. */
+/** The IYANEXT eagle, with the console named under it, so nobody takes it for a business's own app. */
 export const Brand = () => (
-  <p className="flex min-h-14 items-center gap-2.5 py-3 text-lg font-bold leading-none [font-stretch:80%] lg:min-h-18">
-    <img src="/brand/eagle.svg" alt="" width={34} height={34} className="shrink-0" />
-    <span>Iyanext <span className="font-medium text-white/70">console</span></span>
+  <p className="flex items-center gap-2.5 leading-none">
+    <img src="/brand/eagle.svg" alt="" width={38} height={38} className="shrink-0" />
+    <span><span className="block text-xl font-bold leading-tight text-heading [font-stretch:85%]">Iyanext</span><span className="block text-[0.9rem] leading-tight text-soft">Platform console</span></span>
   </p>
 )

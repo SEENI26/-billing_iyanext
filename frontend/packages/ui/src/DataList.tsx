@@ -5,7 +5,7 @@ import { useLanguage } from './language'
 import type { FieldDefinition } from './types'
 
 export interface ExtraColumn<Row> { key: string; label: string; numeric?: boolean; render: (row: Row) => ReactNode }
-interface Row { id: number; values?: Record<string, unknown> }
+interface Row { id: number | string; values?: Record<string, unknown> }
 
 /** A field's value as a person would write it. */
 export function useFieldText() {
@@ -47,7 +47,7 @@ export function DataList<R extends Row>({ label: name, fields = [], rows, href, 
               const blank = content === '' || content === null || content === undefined
               return (
                 <td role="cell" key={c.key} className={`md:px-4 md:py-3 ${i === 0 ? `break-words font-semibold max-md:w-full ${lead ? 'md:min-w-60' : 'md:min-w-44'}` : blank ? 'max-md:hidden' : ''} ${c.numeric ? 'figures md:text-right' : ''}`}>
-                  {i > 0 && <span aria-hidden className="mr-1.5 text-soft md:hidden">{c.label}</span>}
+                  {i > 0 && c.label && <span aria-hidden className="mr-1.5 text-soft md:hidden">{c.label}</span>}
                   {i > 0 ? content : (
                     <div className="flex items-center gap-3">
                       {lead?.(row)}

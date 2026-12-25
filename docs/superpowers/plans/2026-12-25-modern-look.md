@@ -10,7 +10,7 @@ Spec: `docs/superpowers/specs/2026-12-25-modern-look-design.md`. Branch `modern-
 - [x] 4. **Lists, forms, record pages**: filter button on phones, pictures, grouped fields, key facts.
 - [x] 5. **Stock, import, settings, account, outside screens.**
 - [x] 6. **Check**: typecheck, unit, build, browser tests in both languages, screenshots at three sizes, contrast and width.
-- [ ] 7. **Console**, after the super-admin work is done with it.
+- [x] 7. **Console**, after the super-admin work is done with it: light side menu, figure cards, filter card, pictures in lists, segmented tabs, phone bar.
 
 **Most likely to bite:** a long Tamil product name in a card; a business with no stock module; a cashier with almost no permissions; a phone with the menu open showing two links of one name; Save covering the last field.
 

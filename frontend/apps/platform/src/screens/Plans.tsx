@@ -1,9 +1,9 @@
-import { Button, Dialog, Field, Notice, PageTitle, Tag } from '@iyanext/ui'
+import { Button, Chip, DataList, Dialog, Field, Notice, PageTitle, Tag } from '@iyanext/ui'
 import { useState } from 'react'
 import { api, problemOf, useAct } from '../api'
 import { useCatalogue } from '../catalogue'
 import { LIMITS, type Plan, usePlans, wrongWith } from '../business/types'
-import { Check, Loaded, Table } from './parts'
+import { Check, Loaded } from './parts'
 
 export function Plans() {
   const plans = usePlans()
@@ -12,9 +12,13 @@ export function Plans() {
     <>
       <PageTitle about="New businesses start on the default plan, and take their limits from it. A change here does not alter businesses that already have it." action={<Button onClick={() => setEditing('new')}>Add plan</Button>}>Plans</PageTitle>
       <Loaded query={plans}>{(list) => (
-        <Table label="Plans" head={['Plan', 'Trial', ...LIMITS.map(([, name]) => name), 'Modules', '']}>
-          {list.map((p) => <tr key={p.id}><td className="font-semibold">{p.name} {p.is_default && <Tag>Default</Tag>} {!p.is_active && <Tag tone="warn">Not offered</Tag>}</td><td className="figures">{p.trial_days} days</td>{LIMITS.map(([key, , column]) => <td key={key} className="figures">{p[column] ?? 'No limit'}</td>)}<td>{p.includes_all_modules ? 'All' : p.modules.length}</td><td className="text-right"><Button look="plain" onClick={() => setEditing(p)} aria-label={`Edit ${p.name}`}>Edit</Button></td></tr>)}
-        </Table>
+        <DataList label="Plans" rows={list} lead={() => <Chip icon="clipboard" className="size-10" />} extra={[
+          { key: 'name', label: 'Plan', render: (p) => <>{p.name} {p.is_default && <Tag>Default</Tag>} {!p.is_active && <Tag tone="warn">Not offered</Tag>}</> },
+          { key: 'trial', label: 'Trial', render: (p) => <span className="figures">{p.trial_days} days</span> },
+          ...LIMITS.map(([key, label, column]) => ({ key, label, render: (p: Plan) => <span className="figures">{p[column] ?? 'No limit'}</span> })),
+          { key: 'modules', label: 'Modules', render: (p) => (p.includes_all_modules ? 'All' : p.modules.length) },
+          { key: 'do', label: '', numeric: true, render: (p) => <Button look="plain" onClick={() => setEditing(p)} aria-label={`Edit ${p.name}`}>Edit</Button> },
+        ]} />
       )}</Loaded>
       <Dialog open={editing !== null} onClose={() => setEditing(null)} title={editing === 'new' ? 'Add plan' : editing ? `Edit ${editing.name}` : ''}>{editing && <PlanForm plan={editing === 'new' ? null : editing} onDone={() => setEditing(null)} />}</Dialog>
     </>

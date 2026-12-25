@@ -1,9 +1,9 @@
-import { Button, Field, Notice, PageTitle, Panel, Tag } from '@iyanext/ui'
+import { Button, DataList, Field, Notice, PageTitle, Panel, Tag } from '@iyanext/ui'
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { api, problemOf, read, useAct, useMe } from '../api'
 import { restOf, wrongWith } from '../business/types'
-import { Check, Loaded, Table, When } from './parts'
+import { Check, Loaded, When } from './parts'
 import { Authenticator } from './SignIn'
 
 interface Data { sign_up_open: boolean; invitation_hours: number; expiry_warning_days: number; support_email: string | null; support_phone: string | null }
@@ -15,13 +15,21 @@ export function Settings() {
     <>
       <PageTitle>Settings</PageTitle>
       <div className="space-y-8">
-        <section><h2 className="mb-2 text-xl">Platform</h2><Loaded query={settings}>{(data) => <Platform data={data} />}</Loaded></section>
-        <section><h2 className="mb-2 text-xl">Your sign-in</h2><SignInSafety /></section>
-        <section><h2 className="mb-2 text-xl">Your password</h2><PasswordChange /></section>
+        <Part name="Platform" about="How businesses join, and what they are told. This applies to every business."><Loaded query={settings}>{(data) => <Platform data={data} />}</Loaded></Part>
+        <Part name="Your sign-in" about="Only for you. Check where you are signed in, and end any sign-in you do not know."><SignInSafety /></Part>
+        <Part name="Your password" about="Only for you. A new password signs you out everywhere else."><PasswordChange /></Part>
       </div>
     </>
   )
 }
+
+/** What a group of settings is for, beside the settings themselves. */
+const Part = ({ name, about, children }: { name: string; about: string; children: ReactNode }) => (
+  <section className="grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-3 border-t border-rule pt-8 first:border-0 first:pt-0 lg:grid-cols-[15rem_minmax(0,1fr)]">
+    <div><h2 className="text-xl">{name}</h2><p className="mt-1 text-soft">{about}</p></div>
+    <div className="min-w-0">{children}</div>
+  </section>
+)
 
 function Platform({ data }: { data: Data }) {
   const [v, setV] = useState({ ...data, invitation_hours: String(data.invitation_hours), expiry_warning_days: String(data.expiry_warning_days), support_email: data.support_email ?? '', support_phone: data.support_phone ?? '' })
@@ -32,7 +40,7 @@ function Platform({ data }: { data: Data }) {
     <Field label={label} hint={hint} error={wrong(key)}>{(p) => <input {...p} className="control figures" inputMode={numeric ? 'numeric' : undefined} value={v[key]} onChange={(e) => setV({ ...v, [key]: e.target.value })} />}</Field>
   )
   return (
-    <Panel className="border border-rule">
+    <Panel>
       <form noValidate className="space-y-5" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
         {problem && <Notice tone="bad">{problem}</Notice>}
         <Check label="Businesses can ask to join on the sign-up page. You still activate each one." checked={v.sign_up_open} onChange={(sign_up_open) => setV({ ...v, sign_up_open })} />
@@ -66,9 +74,12 @@ function SignInSafety() {
         : <Notice tone="warn" action={<Button look="plain" onClick={() => setSettingUp(true)}>Set up authenticator app</Button>}>Your sign-in is protected by a password only.</Notice>}
       {end.error && <Notice tone="bad">{problemOf(end.error)}</Notice>}
       <Loaded query={sessions}>{(list) => (
-        <Table label="Where you are signed in" head={['Where you are signed in', 'Address', 'Last used', '']}>{list.map((s) => (
-          <tr key={s.id}><td>{browser(s.user_agent)} {s.is_current && <Tag tone="good">This one</Tag>}</td><td className="figures">{s.ip_address}</td><td><When at={s.last_active_at} time /></td><td className="text-right">{!s.is_current && <Button look="plain" disabled={end.isPending} aria-label={`Sign out ${browser(s.user_agent)}`} onClick={() => end.mutate(s.id)}>Sign out</Button>}</td></tr>
-        ))}</Table>
+        <DataList label="Where you are signed in" rows={list} extra={[
+          { key: 'where', label: 'Where you are signed in', render: (s) => <>{browser(s.user_agent)} {s.is_current && <Tag tone="good">This one</Tag>}</> },
+          { key: 'address', label: 'Address', render: (s) => <span className="figures">{s.ip_address}</span> },
+          { key: 'last', label: 'Last used', render: (s) => <When at={s.last_active_at} time /> },
+          { key: 'do', label: '', numeric: true, render: (s) => !s.is_current && <Button look="plain" disabled={end.isPending} aria-label={`Sign out ${browser(s.user_agent)}`} onClick={() => end.mutate(s.id)}>Sign out</Button> },
+        ]} />
       )}</Loaded>
     </div>
   )
@@ -86,7 +97,7 @@ function PasswordChange() {
     <Field label={label} hint={hint} error={wrong(key)}>{(p) => <input {...p} type="password" autoComplete={complete} className="control" value={v[key]} onChange={(e) => setV({ ...v, [key]: e.target.value })} />}</Field>
   )
   return (
-    <Panel className="border border-rule">
+    <Panel>
       <form noValidate className="max-w-md space-y-5" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
         {problem && <Notice tone="bad">{problem}</Notice>}
         {box('current_password', 'Current password', 'current-password')}

@@ -1,4 +1,4 @@
-import { ApiError, BillSheet, Button, Dialog, DynamicForm, Field, Icon, ICONS, Notice, PageTitle, Panel, Tag } from '@iyanext/ui'
+import { ApiError, BillSheet, Button, Chip, Dialog, DynamicForm, Field, Icon, ICONS, Notice, PageTitle, Panel, Tag } from '@iyanext/ui'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import { useState } from 'react'
@@ -19,10 +19,10 @@ export function Industries() {
     <>
       <PageTitle about="What a new business gets when it registers. A change here does not alter businesses that already exist." action={<Button disabled={!catalogue.data} onClick={() => setEditing('new')}>Add industry</Button>}>Industries</PageTitle>
       <Loaded query={industries}>{(list) => (
-        <ul className="divide-y divide-rule rounded-control bg-white">
+        <ul className="card divide-y divide-rule">
           {list.map((i) => (
             <li key={i.id} className="flex flex-wrap items-center gap-x-5 gap-y-2 p-4 sm:px-6">
-              <Icon name={i.icon} /><div className="min-w-52 flex-1"><p className="font-semibold">{i.name} {!i.is_active && <Tag tone="warn">Hidden from registration</Tag>}</p><p className="text-soft">{i.summary}</p></div>
+              <Chip icon={i.icon} /><div className="min-w-44 flex-1"><p className="font-semibold">{i.name} {!i.is_active && <Tag tone="warn">Hidden from registration</Tag>}</p><p className="text-soft">{i.summary}</p></div>
               <p className="figures text-soft">{i.modules.filter((m) => m.on_by_default).length} on, {i.modules.filter((m) => !m.on_by_default).length} offered</p>
               <Button look="quiet" onClick={() => setApplying(i)} aria-label={`Offer new modules of ${i.name} to existing businesses`}>Offer to existing</Button>
               <Button look="plain" disabled={!catalogue.data} onClick={() => setEditing(i)} aria-label={`Edit ${i.name}`}>Edit</Button>

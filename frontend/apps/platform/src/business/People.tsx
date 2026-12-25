@@ -1,8 +1,8 @@
-import { Button, Dialog, Field, Notice, Tag } from '@iyanext/ui'
+import { Avatar, Button, DataList, Dialog, Field, Notice, Tag } from '@iyanext/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, problemOf, read, useAct } from '../api'
-import { Loaded, Table, When } from '../screens/parts'
+import { Loaded, Under, When } from '../screens/parts'
 import { PersonForm } from './PersonForm'
 import type { Detail, Invitation } from './types'
 
@@ -25,15 +25,22 @@ export function People({ b }: { b: Detail }) {
         {(resend.error || cancel.error) && <Notice tone="bad">{problemOf(resend.error ?? cancel.error)}</Notice>}
         {live ? <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-soft">The owner manages their own people too, in the business app.</p><Button onClick={() => setOpen('invite')}>Invite a user</Button></div> : b.activated_at === null && <Notice>People can be invited once the business has been activated. Until then only its owner is prepared.</Notice>}
         {users.length > 0 && (
-          <Table label="Users" head={['Name', 'Role', 'Last sign-in', 'Status', '']}>{users.map((p) => (
-            <tr key={p.id}><td className="min-w-52"><span className="font-semibold">{p.name}</span><p className="text-soft">{reach(p)}</p></td><td>{p.role?.name}</td><td>{p.last_login_at ? <When at={p.last_login_at} time /> : 'Never'}</td><td>{p.is_active ? <Tag tone="good">Active</Tag> : <Tag tone="bad">Switched off</Tag>}</td><td className="text-right">{live && <Button look="plain" aria-label={`Manage ${p.name}`} onClick={() => setOpen(p)}>Manage</Button>}</td></tr>
-          ))}</Table>
+          <DataList label="Users" rows={users} lead={(p) => <Avatar name={p.name} />} extra={[
+            { key: 'name', label: 'Name', render: (p) => <>{p.name}<Under>{reach(p)}</Under></> },
+            { key: 'role', label: 'Role', render: (p) => p.role?.name },
+            { key: 'last', label: 'Last sign-in', render: (p) => (p.last_login_at ? <When at={p.last_login_at} time /> : 'Never') },
+            { key: 'status', label: 'Status', render: (p) => (p.is_active ? <Tag tone="good">Active</Tag> : <Tag tone="bad">Switched off</Tag>) },
+            ...(live ? [{ key: 'do', label: '', numeric: true, render: (p: Person) => <Button look="plain" aria-label={`Manage ${p.name}`} onClick={() => setOpen(p)}>Manage</Button> }] : []),
+          ]} />
         )}
-        {invitations.length > 0 && <section><h2 className="mb-2 text-xl">Invitations</h2>
-          <Table label="Invitations" head={['Name', 'Role', 'Sent', 'Link lasts until', '']}>{invitations.map((i) => (
-            <tr key={i.id}><td className="min-w-52"><span className="font-semibold">{i.name}</span><p className="text-soft">{i.email}</p></td><td>{i.role?.name ?? (i.is_owner ? 'Owner' : '')}</td><td>{i.sent_at ? <When at={i.sent_at} time /> : 'Not yet'}</td><td>{i.expires_at ? <When at={i.expires_at} time /> : '–'} {i.state === 'expired' && <Tag tone="warn">Expired</Tag>}</td>
-              <td className="whitespace-nowrap text-right">{live && <><Button look="plain" disabled={resend.isPending} aria-label={`Send the invitation to ${i.name} again`} onClick={() => resend.mutate(i.id)}>Send again</Button> {!i.is_owner && <Button look="quiet" disabled={cancel.isPending} aria-label={`Cancel the invitation to ${i.name}`} onClick={() => cancel.mutate(i.id)}>Cancel</Button>}</>}</td></tr>
-          ))}</Table>
+        {invitations.length > 0 && <section><h2 className="mb-3 text-xl">Invitations</h2>
+          <DataList label="Invitations" rows={invitations} lead={(i) => <Avatar name={i.name} />} extra={[
+            { key: 'name', label: 'Name', render: (i) => <>{i.name}<Under>{i.email}</Under></> },
+            { key: 'role', label: 'Role', render: (i) => i.role?.name ?? (i.is_owner ? 'Owner' : '') },
+            { key: 'sent', label: 'Sent', render: (i) => (i.sent_at ? <When at={i.sent_at} time /> : 'Not yet') },
+            { key: 'until', label: 'Link lasts until', render: (i) => <>{i.expires_at ? <When at={i.expires_at} time /> : '–'} {i.state === 'expired' && <Tag tone="warn">Expired</Tag>}</> },
+            ...(live ? [{ key: 'do', label: '', numeric: true, render: (i: Invitation) => <span className="whitespace-nowrap"><Button look="plain" disabled={resend.isPending} aria-label={`Send the invitation to ${i.name} again`} onClick={() => resend.mutate(i.id)}>Send again</Button> {!i.is_owner && <Button look="quiet" disabled={cancel.isPending} aria-label={`Cancel the invitation to ${i.name}`} onClick={() => cancel.mutate(i.id)}>Cancel</Button>}</span> }] : []),
+          ]} />
         </section>}
         <Dialog open={open !== null} onClose={() => setOpen(null)} wide={open === 'invite'} title={open === 'invite' ? 'Invite a user' : open ? open.name : ''}>
           {open === 'invite' && <PersonForm start={{ name: '', email: '', mobile: '', login_id: '', language: b.language }} roles={roles} about="A link is emailed to them. It works once, and lets them choose their own password." saveLabel="Send invitation" said={said}

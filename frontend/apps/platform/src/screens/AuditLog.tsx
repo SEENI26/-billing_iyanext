@@ -1,8 +1,8 @@
-import { Field, type PageMeta, PageTitle, Pager } from '@iyanext/ui'
+import { DataList, Field, type PageMeta, PageTitle, Pager } from '@iyanext/ui'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '../api'
-import { Loaded, Table, When } from './parts'
+import { Loaded, Nothing, When } from './parts'
 
 interface Entry { id: number; actor_name?: string | null; actor_type?: string; action: string; before?: object | null; after?: object | null; business: string | null; created_at: string }
 
@@ -20,15 +20,18 @@ export function Log({ businessId }: { businessId?: number }) {
   const log = useQuery({ queryKey: ['audit', params], placeholderData: keepPreviousData, queryFn: () => api.get<{ data: Entry[]; meta: PageMeta }>('/audit', { params }).then((r) => r.data) })
   return (
     <>
-      <div className="mb-5 grid gap-4 sm:grid-cols-3">
-        <Field label="Done by">{(p) => <select {...p} className="control" value={f.source} onChange={(e) => setF({ ...f, source: e.target.value, page: 1 })}><option value="platform">Platform administrators</option><option value="business">{businessId ? 'The business' : 'Businesses'}</option></select>}</Field>
+      <div className="card mb-5 grid grid-cols-2 gap-4 p-4 sm:grid-cols-3">
+        <Field label="Done by" className="max-sm:col-span-2">{(p) => <select {...p} className="control" value={f.source} onChange={(e) => setF({ ...f, source: e.target.value, page: 1 })}><option value="platform">Platform administrators</option><option value="business">{businessId ? 'The business' : 'Businesses'}</option></select>}</Field>
         <Field label="From">{(p) => <input {...p} type="date" className="control" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value, page: 1 })} />}</Field>
         <Field label="To">{(p) => <input {...p} type="date" className="control" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value, page: 1 })} />}</Field>
       </div>
-      <Loaded query={log}>{({ data, meta }) => data.length === 0 ? <p className="py-6 text-soft">Nothing in this period.</p> : (
-        <><Table label="Audit log" head={['When', 'Who', 'Action', ...(businessId ? [] : ['Business'])]}>
-          {data.map((e) => <tr key={e.id}><td><When at={e.created_at} time /></td><td>{e.actor_name ?? readable(e.actor_type ?? 'system')}</td><td className="min-w-64">{readable(e.action)}{summary(e.after) && <p className="max-w-xl break-words text-soft">{summary(e.after).slice(0, 200)}</p>}</td>{!businessId && <td>{e.business}</td>}</tr>)}
-        </Table><Pager meta={meta} onPage={(page) => setF({ ...f, page })} /></>
+      <Loaded query={log}>{({ data, meta }) => data.length === 0 ? <Nothing>Nothing in this period.</Nothing> : (
+        <><DataList label="Audit log" rows={data} extra={[
+          { key: 'what', label: 'Action', render: (e) => <>{readable(e.action)}{summary(e.after) && <span className="block max-w-xl break-words font-normal text-soft">{summary(e.after).slice(0, 200)}</span>}</> },
+          { key: 'who', label: 'Who', render: (e) => <span className="whitespace-nowrap">{e.actor_name ?? readable(e.actor_type ?? 'system')}</span> },
+          ...(businessId ? [] : [{ key: 'business', label: 'Business', render: (e: Entry) => e.business }]),
+          { key: 'when', label: 'When', render: (e) => <When at={e.created_at} time /> },
+        ]} /><Pager meta={meta} onPage={(page) => setF({ ...f, page })} /></>
       )}</Loaded>
     </>
   )

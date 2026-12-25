@@ -84,7 +84,8 @@ for (const [size, width, height] of [['phone', 390, 844], ['tablet', 820, 1180],
     await page.getByRole('button', { name: 'Sign in' }).click()
     await page.getByRole('heading', { name: 'Overview' }).waitFor()
     page.on('console', (m) => { if (m.type() === 'error') console.log(size, m.text().slice(0, 300)) })
-    for (const path of ['', 'businesses', 'industries', 'plans', 'modules', 'audit']) { await page.goto(`${at}/${path}`); await shot(path || 'overview') }
+    for (const path of ['', 'businesses', 'businesses/new', 'industries', 'plans', 'modules', 'audit', 'support', 'settings']) { await page.goto(`${at}/${path}`); await shot(path.replace('/', '-') || 'overview') }
+    if (width < 1024) { await page.locator('button[aria-controls=menu]').click(); await page.screenshot({ path: `${shots}/${size}-console-menu.png` }) }
     await page.goto(`${at}/businesses`)
     await page.getByRole('link', { name: `Console look ${size}` }).first().click(); await shot('business')
     await page.goto(`${at}/industries`)

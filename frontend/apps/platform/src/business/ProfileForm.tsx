@@ -1,4 +1,4 @@
-import { Button, Field, Notice } from '@iyanext/ui'
+import { Button, Field, Notice, SaveBar } from '@iyanext/ui'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { api, problemOf, queryClient } from '../api'
 import { Loaded } from '../screens/parts'
@@ -9,7 +9,7 @@ const EMPTY: Profile = { business_name: '', owner_name: '', mobile: '', email: '
 const KEYS = Object.keys(EMPTY) as (keyof Profile)[]
 
 /** Everything about the business itself. Makes a new draft, or changes one that exists. */
-export function ProfileForm({ business, saveLabel, onSaved }: { business: Detail | null; saveLabel: string; onSaved: (id: number, logoProblem: string | null) => void }) {
+export function ProfileForm({ business, saveLabel, onSaved, bar }: { business: Detail | null; saveLabel: string; /** On a page of its own the button stays in view. */ bar?: boolean; onSaved: (id: number, logoProblem: string | null) => void }) {
   const options = useOptions()
   const [v, setV] = useState<Profile>(() => (business ? Object.fromEntries(KEYS.map((k) => [k, business[k] ?? ''])) as unknown as Profile : EMPTY))
   const [logo, setLogo] = useState<File | 'remove' | null>(null)
@@ -78,14 +78,14 @@ export function ProfileForm({ business, saveLabel, onSaved }: { business: Detail
           {pick('timezone', 'Time zone', o.timezones.map((t) => [t, t.replace(/_/g, ' ')]))}
           {pick('language', 'Preferred language', [['en', 'English'], ['ta', 'தமிழ்']])}
         </Part>
-        <Button type="submit" busy={busy}>{saveLabel}</Button>
+        {bar ? <SaveBar><Button type="submit" busy={busy}>{saveLabel}</Button></SaveBar> : <Button type="submit" busy={busy}>{saveLabel}</Button>}
       </form>
     )}</Loaded>
   )
 }
 
 const Part = ({ name, children }: { name: string; children: ReactNode }) => (
-  <fieldset><legend className="mb-3 text-lg font-semibold">{name}</legend><div className="grid gap-4 sm:grid-cols-2">{children}</div></fieldset>
+  <fieldset><legend className="mb-3 text-lg font-semibold text-heading">{name}</legend><div className="grid gap-4 sm:grid-cols-2">{children}</div></fieldset>
 )
 
 function LogoField({ business, logo, onChange }: { business: Detail | null; logo: File | 'remove' | null; onChange: (logo: File | 'remove' | null) => void }) {

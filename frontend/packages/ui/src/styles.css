@@ -35,7 +35,10 @@
 
 @layer base {
   /* What a bar fixed to the bottom of a phone takes away from the page. */
-  :root { --bar: 0px; }
+  :root { --bar: 0px; --save-bar: 0px; }
+  /* Messages rise above the Save bar, whose buttons stack on a phone. */
+  :root:has(.save-bar) { --save-bar: 5rem; }
+  @media (max-width: 39.99rem) { :root:has(.save-bar) { --save-bar: 8.5rem; } }
   @media (max-width: 63.99rem) { :root:has(.bottom-bar) { --bar: calc(4.25rem + env(safe-area-inset-bottom, 0px)); } }
   html { font-family: var(--font-sans); color: var(--color-ink); background: var(--color-desk); font-size: 16px; line-height: 1.5; -webkit-text-size-adjust: 100%; scroll-padding-block: 5rem calc(var(--bar) + 6rem); }
   h1, h2, h3 { color: var(--color-heading); font-weight: 650; font-stretch: 88%; line-height: 1.2; text-wrap: balance; }

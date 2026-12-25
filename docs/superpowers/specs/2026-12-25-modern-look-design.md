@@ -30,3 +30,4 @@ Tamil harder to read than before; anything reachable today that no longer is; co
 - "Your setup" (bill preview, product fields, features) stays on Home, below the figures.
 - Settings pages list each other in the side menu on a computer, and in a strip at the top on a phone.
 - The console follows once the super-admin work has finished its console screens. Shared colours reach it before that.
+- The console had its own dark menu and bill-book Overview. Asked which look to keep, the user pointed to the `seenivasan-gst-billing` app as the reference, so the console takes the light look too: white menu with a solid blue marker, figure cards, a card for search and filters. Only the look is followed; no code is copied.

@@ -15,6 +15,7 @@ const looks = {
   plain: 'border border-edge/60 bg-white text-carbon hover:border-carbon hover:bg-carbon-wash',
   quiet: 'text-carbon hover:bg-carbon-wash',
   danger: 'bg-bad text-white hover:brightness-90',
+  alarm: 'bg-bad-wash text-bad hover:bg-bad hover:text-white',
 }
 
 export function Button({ look = 'primary', busy, className = '', children, ...rest }: ComponentProps<'button'> & { look?: keyof typeof looks; busy?: boolean }) {
@@ -144,7 +145,7 @@ export function Tabs<K extends string>({ label, value, onChange, tabs }: { label
 
 /** Keeps a long form's Save in view. */
 export function SaveBar({ children }: { children: ReactNode }) {
-  return <div className="sticky bottom-[calc(var(--bar)+0.75rem)] z-10 mt-6 flex flex-wrap gap-3 rounded-card border border-rule bg-white/95 p-3 shadow-lift backdrop-blur-sm">{children}</div>
+  return <div className="save-bar sticky bottom-[calc(var(--bar)+0.75rem)] z-10 mt-6 flex flex-wrap gap-3 rounded-card border border-rule bg-white/95 p-3 shadow-lift backdrop-blur-sm">{children}</div>
 }
 
 /** Loading and failure, the same everywhere. */
@@ -178,7 +179,7 @@ export const useToast = create<ToastState>((set) => ({
 export function Toast() {
   const { message, tone } = useToast()
   return (
-    <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--bar)+1rem)] z-[60] flex justify-center">
+    <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--bar)+var(--save-bar)+1rem)] z-[60] flex justify-center">
       {message && <p className={`rounded-control px-5 py-3 font-medium text-white shadow-lift ${tone === 'good' ? 'bg-heading' : 'bg-bad'}`}>{message}</p>}
     </div>
   )

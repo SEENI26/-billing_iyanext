@@ -20,10 +20,9 @@ export function SignIn() {
     }
   })
   return (
-    <div className="min-h-dvh">
-      <header className="bg-ink px-4 text-white sm:px-8"><Brand /></header>
-      <main className="mx-auto max-w-md px-4 py-10">
-        <h1 className="mb-6 text-3xl">Sign in to the console</h1>
+    <div className="grid min-h-dvh place-items-center bg-gradient-to-b from-carbon-wash to-desk px-4 py-10">
+      <main className="w-full max-w-md">
+        <div className="mb-6 flex flex-col items-center gap-5 text-center"><Brand /><h1 className="text-[1.75rem]">Sign in to the console</h1></div>
         <Panel>
           <form onSubmit={submit} noValidate className="space-y-4">
             {problem && <Notice tone="bad">{problem}</Notice>}
