@@ -73,5 +73,19 @@
   "Your subscription has ended. Your data is safe. Please contact us to renew it.": "உங்கள் சந்தா முடிந்தது. உங்கள் தரவு பாதுகாப்பாக உள்ளது. புதுப்பிக்க எங்களைத் தொடர்பு கொள்ளவும்.",
   "Your subscription starts on :date.": "உங்கள் சந்தா :date அன்று தொடங்கும்.",
   "This business has no subscription yet. Please contact support.": "இந்த வணிகத்திற்கு இன்னும் சந்தா இல்லை. உதவிக்குத் தொடர்பு கொள்ளவும்.",
-  "Choose the business you want to work in.": "நீங்கள் பணிபுரிய விரும்பும் வணிகத்தைத் தேர்ந்தெடுக்கவும்."
+  "Choose the business you want to work in.": "நீங்கள் பணிபுரிய விரும்பும் வணிகத்தைத் தேர்ந்தெடுக்கவும்.",
+  "Your invitation to :business": ":business வணிகத்திற்கான உங்கள் அழைப்பு",
+  "Hello :name,": "வணக்கம் :name,",
+  ":business is ready on :app.": ":app இல் :business தயாராக உள்ளது.",
+  "You have been invited to work in :business on :app.": ":app இல் :business வணிகத்தில் பணிபுரிய நீங்கள் அழைக்கப்பட்டுள்ளீர்கள்.",
+  "Accept the invitation": "அழைப்பை ஏற்கவும்",
+  "The link works once, until :time.": "இந்த இணைப்பு ஒருமுறை மட்டுமே, :time வரை செயல்படும்.",
+  "If you did not expect this, you can ignore this email.": "நீங்கள் இதை எதிர்பார்க்கவில்லை என்றால், இந்த மின்னஞ்சலைப் பொருட்படுத்த வேண்டாம்.",
+  "This person already works here.": "இவர் ஏற்கனவே இங்கு பணிபுரிகிறார்.",
+  "This invitation has been used or cancelled.": "இந்த அழைப்பு பயன்படுத்தப்பட்டது அல்லது ரத்து செய்யப்பட்டது.",
+  "This is not the password of your account.": "இது உங்கள் கணக்கின் கடவுச்சொல் அல்ல.",
+  "This invitation has already been used. Please sign in.": "இந்த அழைப்பு ஏற்கனவே பயன்படுத்தப்பட்டது. உள்நுழையவும்.",
+  "This invitation has run out. Ask for a new one.": "இந்த அழைப்பின் காலம் முடிந்தது. புதிய அழைப்பைக் கேட்கவும்.",
+  "This invitation is not valid any more. Ask for a new one.": "இந்த அழைப்பு இனி செல்லாது. புதிய அழைப்பைக் கேட்கவும்.",
+  "Cancel the invitations with this role first.": "முதலில் இந்தப் பொறுப்புக்கான அழைப்புகளை ரத்து செய்யவும்."
 }

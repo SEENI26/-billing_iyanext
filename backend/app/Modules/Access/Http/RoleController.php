@@ -5,6 +5,7 @@ namespace App\Modules\Access\Http;
 use App\Modules\Access\Models\Role;
 use App\Modules\Access\PermissionChecker;
 use App\Modules\Audit\AuditLogger;
+use App\Modules\Identity\Models\Invitation;
 use App\Modules\Identity\Models\User;
 use App\Modules\IndustryConfig\Catalogue;
 use App\Modules\IndustryConfig\ConfigResolver;
@@ -69,6 +70,10 @@ class RoleController
         if (User::whereHas('roles', fn ($q) => $q->whereKey($role->id))->exists()) {
             throw new ApiProblem('role_in_use', __('Move the people in this role to another role first.'));
         }
+        if (Invitation::waiting()->where('role_id', $role->id)->exists()) {
+            throw new ApiProblem('role_in_use', __('Cancel the invitations with this role first.'));
+        }
+        Invitation::where('role_id', $role->id)->update(['role_id' => null]);
         $role->delete();
         $this->audit->record('role.deleted', $role, ['name' => $role->name]);
 

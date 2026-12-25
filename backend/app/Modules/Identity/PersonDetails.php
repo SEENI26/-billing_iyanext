@@ -61,6 +61,15 @@ class PersonDetails
         return $data;
     }
 
+    /** Someone who is invited may have an account already, which is found by their email. */
+    public static function validateInvited(array $input, array $rules = []): array
+    {
+        $own = self::rules();
+        $email = self::normalise($input)['email'] ?? null;
+
+        return self::validate($input, ['email' => ['required', ...$own['email']]] + $rules + $own, is_string($email) ? app(IdentityLookup::class)->byEmail($email)?->id : null);
+    }
+
     /** Which of these a unique key in the database refused. */
     public static function refused(string $message): string
     {

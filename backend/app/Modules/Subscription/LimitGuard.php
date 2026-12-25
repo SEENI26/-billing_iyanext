@@ -3,6 +3,7 @@
 namespace App\Modules\Subscription;
 
 use App\Modules\Catalog\Models\Product;
+use App\Modules\Identity\Models\Invitation;
 use App\Modules\Identity\Models\Membership;
 use App\Modules\Parties\Models\Customer;
 use App\Modules\Subscription\Models\Subscription;
@@ -68,7 +69,8 @@ class LimitGuard
         $count = fn ($query) => $query->when($lock, fn ($q) => $q->sharedLock())->count();
 
         return match ($limit) {
-            Limit::Users => $count(Membership::where('status', 'active')),
+            // Someone invited has a place, so that they are not turned away when they come.
+            Limit::Users => $count(Membership::where('status', 'active')) + $count(Invitation::open()),
             Limit::Products => $count(Product::query()),
             Limit::Customers => $count(Customer::query()),
             Limit::Storage => (int) ceil($this->bytesUsed() / self::MB),

@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Identity\Http\BusinessChoiceController;
+use App\Modules\Identity\Http\InvitationController;
 use App\Modules\Identity\Http\LoginController;
 use App\Modules\Identity\Http\PasswordController;
 use App\Modules\Identity\Http\RegisterController;
@@ -15,6 +16,8 @@ Route::prefix('auth')->group(function () {
     Route::post('forgot-password', [PasswordController::class, 'forgot'])->middleware('throttle:6,1,forgot')->name('auth.forgot-password');
     Route::post('reset-password', [PasswordController::class, 'reset'])->middleware('throttle:6,1,reset')->name('auth.reset-password');
     Route::get('verify-email/{id}/{hash}', [VerifyEmailController::class, 'verify'])->middleware(['signed', 'throttle:6,1,verify'])->name('verification.verify');
+    Route::post('invitations/check', [InvitationController::class, 'check'])->middleware('throttle:30,1,invitation-check')->name('auth.invitations.check');
+    Route::post('invitations/accept', [InvitationController::class, 'accept'])->middleware('throttle:10,1,invitation-accept')->name('auth.invitations.accept');
     // Works for a suspended business too, so nobody is stuck signed in.
     Route::post('logout', [LoginController::class, 'logout'])->middleware('auth:web')->name('auth.logout');
 

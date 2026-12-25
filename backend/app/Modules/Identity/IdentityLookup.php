@@ -2,6 +2,7 @@
 
 namespace App\Modules\Identity;
 
+use App\Modules\Identity\Models\Invitation;
 use App\Modules\Identity\Models\Membership;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Support\IndianMobile;
@@ -43,6 +44,11 @@ class IdentityLookup
     public function taken(string $column, string $value, ?int $exceptId = null): bool
     {
         return $this->people()->where($column, $value)->when($exceptId, fn ($q) => $q->whereKeyNot($exceptId))->exists();
+    }
+
+    public function invitation(string $tokenHash): ?Invitation
+    {
+        return Invitation::query()->withoutGlobalScope(TenantScope::class)->with('tenant')->where('token_hash', $tokenHash)->first();
     }
 
     /** @return Collection<int, Tenant> the businesses this person works in now, by name */
