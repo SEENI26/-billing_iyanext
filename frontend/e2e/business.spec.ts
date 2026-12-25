@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { openConsole, openSettings, PASSWORD, register, signIn, words } from './helpers'
+import { invitationFor, openConsole, openSettings, PASSWORD, register, send, signIn, words } from './helpers'
 
 // Each kind of business: its bill, column by column, a field and a module of its own, and a field of another trade.
 const TRADES = [
@@ -141,4 +141,52 @@ test('registering and working in Tamil on a phone, with no English left over', a
   }
   await page.reload()
   await expect(page.getByRole('heading', { level: 1, name: t.invoice })).toBeVisible()
+})
+
+test('a person with an email is invited, joins, and sees only the customers they added', async ({ page, browser }) => {
+  await register(page, { industry: 'Grocery Shop' })
+  await send(page, 'POST', '/customers', { name: 'Of the owner' })
+  await openSettings(page, 'Users & roles')
+  await page.getByRole('tab', { name: 'Roles' }).click()
+  await page.getByRole('button', { name: 'Add role' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Name', { exact: true }).fill('Field seller')
+  await dialog.getByLabel('Customers and suppliers they can see').selectOption({ label: 'Only the ones they added' })
+  await dialog.getByLabel('Customers: View').check()
+  await dialog.getByLabel('Customers: Create').check()
+  await dialog.getByRole('button', { name: 'Add role' }).click()
+  await expect(dialog).toHaveCount(0)
+  await page.getByRole('tab', { name: 'People' }).click()
+
+  const email = `ravi${Date.now()}@example.test`
+  await page.getByRole('button', { name: 'Add person' }).click()
+  await dialog.getByLabel('Name', { exact: true }).fill('Ravi')
+  await dialog.getByLabel('Email').fill(email)
+  await dialog.getByLabel('Role').selectOption({ label: 'Field seller' })
+  await expect(dialog.getByLabel('Temporary password')).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'Send invitation' }).click()
+  const waiting = page.getByRole('region', { name: 'Invited, not joined yet' })
+  await expect(waiting).toContainText(email)
+  const first = await invitationFor(email)
+  await waiting.getByRole('button', { name: 'Send again to Ravi' }).click()
+  await expect.poll(() => invitationFor(email)).not.toBe(first)
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/app-users.png`, fullPage: true })
+
+  const ravi = await (await browser.newContext()).newPage()
+  await ravi.goto(`/invitation#${first}`)
+  await expect(ravi.getByRole('alert')).toContainText('not valid any more')
+  await ravi.goto('/login')
+  await ravi.goto(`/invitation#${await invitationFor(email)}`)
+  await ravi.getByLabel('Password', { exact: true }).fill(PASSWORD)
+  await ravi.getByLabel('Repeat the password').fill(PASSWORD)
+  await ravi.getByRole('button', { name: 'Join and sign in' }).click()
+  await expect(ravi.getByRole('heading', { name: 'Your setup' })).toBeVisible()
+  await send(ravi, 'POST', '/customers', { name: 'Of Ravi' })
+  await ravi.goto('/customers')
+  await expect(ravi.getByText('Of Ravi')).toBeVisible()
+  await expect(ravi.getByText('Of the owner')).toHaveCount(0)
+
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Edit Ravi' })).toBeVisible()
+  await expect(waiting).toHaveCount(0)
 })

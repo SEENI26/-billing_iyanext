@@ -19,11 +19,12 @@ function newKey(): string {
   const hex = [...b].map((x) => x.toString(16).padStart(2, '0')).join('')
   return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-')
 }
-const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
 export function AdjustmentForm() {
   const { t } = useLanguage()
-  const { can } = useApp()
+  const { config, can } = useApp()
+  // The day it is in the shop, whatever this computer's clock says.
+  const { today } = config.business
   const navigate = useNavigate()
   const toast = useToast()
   // One key for one opened form: however often Save is pressed, it is saved once.
@@ -104,7 +105,7 @@ export function AdjustmentForm() {
         <Panel>
           <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
             <Field label={t('what_happened')} error={errors.reason}>{(p) => <select {...p} className="control" value={reason} onChange={(e) => setReason(e.target.value as Reason)}><option value="">{t('choose')}</option>{REASONS.map((r) => <option key={r} value={r}>{t(`reason_${r}`)}</option>)}</select>}</Field>
-            <Field label={t('bill_date')} error={errors.adjusted_on}>{(p) => <input {...p} type="date" className="control" max={today()} value={date} onChange={(e) => setDate(e.target.value)} />}</Field>
+            <Field label={t('bill_date')} error={errors.adjusted_on}>{(p) => <input {...p} type="date" className="control" max={today} value={date} onChange={(e) => setDate(e.target.value)} />}</Field>
             {reason === 'other' && <Field label={t('which_way')}>{(p) => <select {...p} className="control" value={out ? 'out' : 'in'} onChange={(e) => setOut(e.target.value === 'out')}><option value="out">{t('taken_out')}</option><option value="in">{t('put_in')}</option></select>}</Field>}
             <Field label={t('note')} optional={reason !== 'other'} error={errors.note} className="sm:col-span-2">{(p) => <input {...p} className="control" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />}</Field>
           </div>

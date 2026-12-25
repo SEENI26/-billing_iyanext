@@ -1,12 +1,13 @@
-import { Avatar, Button, Icon, type MenuEntry, Notice, useLanguage, useToast } from '@iyanext/ui'
+import { Avatar, Button, Dialog, Icon, type MenuEntry, Notice, useLanguage, useToast } from '@iyanext/ui'
 import { useMutation } from '@tanstack/react-query'
-import { LogOut, Menu, X } from 'lucide-react'
+import { ArrowLeftRight, LogOut, Menu, X } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { api } from './api'
 import { LanguageSwitch } from './LanguageSwitch'
 import { TabLinks } from './records'
 import { screenRegistry, visibleMenu } from './screenRegistry'
+import { BusinessList } from './screens/ChooseBusiness'
 import { signOut, useApp, useMe } from './session'
 import { Logo as Iyanext } from './screens/sign-in/Logo'
 
@@ -29,6 +30,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const me = useMe().data!
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
+  const [choosing, setChoosing] = useState(false)
   const opener = useRef<HTMLButtonElement>(null)
   const closer = useRef<HTMLButtonElement>(null)
   const pages = useRef<HTMLElement>(null)
@@ -36,12 +38,12 @@ export function Shell({ children }: { children: ReactNode }) {
   // On a short screen the page being looked at may stand below the edge of the menu.
   useEffect(() => { const [box, now] = [pages.current, pages.current?.querySelector<HTMLElement>('[aria-current]')]; if (box && now) box.scrollTop = Math.max(0, now.offsetTop + now.offsetHeight + 12 - box.clientHeight) }, [pathname])
   useEffect(() => {
-    if (!open) return
+    if (!open || choosing) return
     closer.current?.focus()
     const leave = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
     document.addEventListener('keydown', leave)
     return () => document.removeEventListener('keydown', leave)
-  }, [open])
+  }, [open, choosing])
   const close = () => { setOpen(false); requestAnimationFrame(() => opener.current?.focus()) }
 
   const menu = visibleMenu(config.menu)
@@ -65,7 +67,10 @@ export function Shell({ children }: { children: ReactNode }) {
           <Iyanext className="w-32" />
           <button ref={closer} type="button" onClick={close} aria-label={t('close')} className="-mr-2 rounded-control p-2.5 text-soft hover:bg-desk lg:hidden"><X /></button>
         </div>
-        <div className="mx-3 flex items-center gap-3 rounded-control bg-desk p-3 max-lg:hidden"><Business size="size-10" /></div>
+        <div className={`mx-3 rounded-control bg-desk p-3 ${me.can_switch_business ? '' : 'max-lg:hidden'}`}>
+          <div className="flex items-center gap-3"><Business size="size-10" /></div>
+          {me.can_switch_business && <button type="button" onClick={() => setChoosing(true)} className="mt-1.5 flex min-h-11 w-full items-center gap-2.5 rounded-control px-2 font-medium text-carbon hover:bg-white lg:min-h-10"><ArrowLeftRight size={18} strokeWidth={1.75} aria-hidden className="shrink-0" />{t('change_business')}</button>}
+        </div>
         <nav ref={pages} aria-label={t('menu')} className="relative min-h-0 flex-1 overflow-y-auto px-3 py-3">
           <NavLink to="/" end className={link}><Icon name="home" />{t('home')}</NavLink>
           {[...new Set(work.map((m) => m.group))].map((group) => (
@@ -89,6 +94,9 @@ export function Shell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </div>
+
+      {/* Over the page, so that whoever thinks better of it finds a half-filled form as they left it. */}
+      <Dialog open={choosing} onClose={() => setChoosing(false)} title={t('choose_business')}><BusinessList current={me.business?.public_code} onStay={() => setChoosing(false)} /></Dialog>
 
       <main id="main" tabIndex={-1} className={`min-w-0 px-4 pb-[calc(var(--bar)+2rem)] pt-5 outline-none sm:px-8 sm:pt-8 ${behind}`}>
         <div className="mx-auto max-w-6xl">

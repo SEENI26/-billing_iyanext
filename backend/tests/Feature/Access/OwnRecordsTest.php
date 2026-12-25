@@ -46,6 +46,15 @@ it('does not let someone kept to their own records give a role that sees everyon
     ($this->as)($this->seller)->postJson('/api/v1/staff', ['name' => 'Friend', 'mobile' => '9876500000', 'password' => 'Secret123', 'role_id' => $wide])->assertForbidden();
 });
 
+it('does not let someone kept to their own records narrow a role that sees everyone\'s', function () {
+    ($this->access)('own');
+    $wide = ($this->as)($this->owner)->postJson('/api/v1/roles', ['name' => 'Wide', 'permissions' => ['customers.view']])->assertCreated()->json('data.id');
+
+    ($this->as)($this->seller)->putJson("/api/v1/roles/$wide", ['name' => 'Wide', 'permissions' => ['customers.view'], 'data_access' => 'own'])->assertForbidden();
+
+    expect(asTenant($this->tenant, fn () => Role::find($wide)->data_access))->toBe('all');
+});
+
 it('names only permissions that exist in the starting roles', function () {
     $keys = app(Catalogue::class)->permissionKeys();
     foreach (RoleTemplates::ALL as $role => [, , $permissions]) {

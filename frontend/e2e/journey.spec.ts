@@ -72,8 +72,11 @@ test('from the console to the counter: set up, invite, work, take a module away,
   await page.getByRole('link', { name: 'Stock', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Your setup' })).toBeVisible()
   await expect(page.getByText(name).filter({ visible: true }).first()).toBeVisible()
-  await change(second)
-  await page.goto('/')
+  // Back again, this time from the menu.
+  await page.getByRole('button', { name: 'Change business' }).click()
+  await see('switch')
+  await page.getByRole('dialog').getByRole('button', { name: second }).click()
+  await expect(page.getByRole('link', { name: 'Products' })).toBeVisible()
   await expect(page.getByText(second).filter({ visible: true }).first()).toBeVisible()
 
   // Taken away: out of the menu, refused by the server, but kept.
