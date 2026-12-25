@@ -98,17 +98,17 @@ it('suspends with a reason, shuts the business out, and lets it back in', functi
     $this->flushSession()->actingAs($this->owner, 'web');
     $this->getJson('/api/v1/tenant/config')->assertForbidden()->assertJsonPath('code', 'tenant_suspended');
     ($this->asAdmin)();
-    $this->postJson("$this->url/activate")->assertNoContent();
+    $this->postJson("$this->url/activate")->assertOk()->assertJsonPath('data.email_sent', null);
     expect($this->tenant->fresh()->suspension_reason)->toBeNull();
     expect(PlatformAuditLog::where('about_business_id', $this->tenant->id)->pluck('action')->all())->toBe(['business.suspended', 'business.activated']);
     asTenant($this->tenant, fn () => expect(AuditLog::where('action', 'business.suspended')->sole()->actor_type)->toBe('platform'));
 });
 
-it('extends a trial and switches a module on for one business only', function () {
+it('moves the last day and switches a module on for one business only', function () {
     $other = tenantOf(registerBusiness('medical'));
     ($this->asAdmin)();
-    $this->postJson("$this->url/extend-trial", ['until' => now()->subDay()->toDateString()])->assertUnprocessable();
-    $this->postJson("$this->url/extend-trial", ['until' => now()->addDays(40)->toDateString()])->assertNoContent();
+    $this->putJson("$this->url/subscription", ['ends_on' => now()->subDay()->toDateString()])->assertUnprocessable();
+    $this->putJson("$this->url/subscription", ['ends_on' => now()->addDays(40)->toDateString()])->assertNoContent();
     $has = array_column(array_filter($this->getJson($this->url)->json('data.modules'), fn ($m) => $m['chosen'] && ! $m['is_core']), 'key');
     $this->putJson("$this->url/modules", ['modules' => [...$has, 'flavours']])->assertNoContent();
     $rows = fn ($t) => asTenant($t, fn () => TenantModule::pluck('module_id'))->count();
@@ -120,7 +120,7 @@ it('limits a business to its plan and keeps one default plan', function () {
     ($this->asAdmin)();
     $plan = ['name' => 'Lite', 'trial_days' => 7, 'user_limit' => 2, 'includes_all_modules' => false, 'is_default' => false, 'is_active' => true, 'modules' => []];
     $id = $this->postJson('/api/v1/platform/plans', $plan)->assertCreated()->json('data.id');
-    $this->putJson("$this->url/plan", ['plan_id' => $id])->assertNoContent();
+    $this->putJson("$this->url/subscription", ['plan_id' => $id])->assertNoContent();
     expect(collect($this->getJson($this->url)->json('data.modules'))->firstWhere('key', 'medicine')['working'])->toBeFalse();
     $standard = DB::table('plans')->where('key', 'standard')->value('id');
     $this->putJson("/api/v1/platform/plans/$standard", ['name' => 'Standard', 'is_default' => false] + $plan)->assertUnprocessable();

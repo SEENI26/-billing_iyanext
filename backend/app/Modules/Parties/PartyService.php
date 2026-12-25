@@ -57,11 +57,11 @@ class PartyService
     {
         $values = $this->check($entity, $party, $input, $by);
 
-        return DB::transaction(function () use ($entity, $party, $values) {
+        return DB::transaction(function () use ($entity, $party, $values, $by) {
             if (! $party && $entity === 'customer') {
                 $this->limits->mustAllow(Limit::Customers);
             }
-            $party = $party ? $party->newQuery()->lockForUpdate()->findOrFail($party->getKey()) : new (self::MODELS[$entity]);
+            $party = $party ? $party->newQuery()->lockForUpdate()->findOrFail($party->getKey()) : new (self::MODELS[$entity])(['created_by' => $by->id]);
             $all = $this->fields->all($entity);
             $before = $party->exists ? $this->fields->values($all, $party) : [];
             $split = $this->fields->split($all, $values);

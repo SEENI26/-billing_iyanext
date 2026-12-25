@@ -14,7 +14,6 @@
   "This business account is not active. Please contact support.": "இந்த வணிகக் கணக்கு செயலில் இல்லை. உதவிக்குத் தொடர்பு கொள்ளவும்.",
   "This field is always needed, so it cannot be hidden or made optional.": "இந்தப் புலம் எப்போதும் தேவை. அதை மறைக்கவோ விருப்பமாக்கவோ முடியாது.",
   "This image could not be read. Please try another file.": "இந்தப் படத்தைப் படிக்க முடியவில்லை. வேறு கோப்பை முயற்சிக்கவும்.",
-  "This is already registered. Please sign in instead.": "இது ஏற்கனவே பதிவாகியுள்ளது. உள்நுழையவும்.",
   "This reset link is not valid any more. Please ask for a new one.": "இந்த மீட்டமைப்பு இணைப்பு இனி செல்லாது. புதியதைக் கேட்கவும்.",
   "Use only letters, numbers, / and -.": "எழுத்துகள், எண்கள், / மற்றும் - மட்டும் பயன்படுத்தவும்.",
   "You can add up to :max fields of your own.": "உங்களுக்கான புலங்களை :max வரை சேர்க்கலாம்.",
@@ -86,5 +85,19 @@
   "Cancel the invitations with this role first.": "முதலில் இந்தப் பொறுப்புக்கான அழைப்புகளை ரத்து செய்யவும்.",
   "There is no module called :module that can be used now.": ":module என்ற தொகுதியை இப்போது பயன்படுத்த முடியாது.",
   ":module is not part of this plan.": ":module இந்தத் திட்டத்தில் இல்லை.",
-  ":module needs :needs.": ":module இயங்க :needs தேவை."
+  ":module needs :needs.": ":module இயங்க :needs தேவை.",
+  "New businesses cannot register here at the moment. Please contact us.": "இப்போது புதிய வணிகங்கள் இங்கே பதிவு செய்ய முடியாது. எங்களைத் தொடர்பு கொள்ளுங்கள்.",
+  "We already have a request with this email. We will email you when it is ready.": "இந்த மின்னஞ்சலில் ஏற்கெனவே ஒரு கோரிக்கை உள்ளது. தயாரானதும் உங்களுக்கு மின்னஞ்சல் அனுப்புவோம்.",
+  "We have your request. We will email you when your business is ready.": "உங்கள் கோரிக்கை கிடைத்தது. உங்கள் வணிகம் தயாரானதும் மின்னஞ்சல் அனுப்புவோம்.",
+  "Use 3 to 20 letters, numbers and dashes, starting with a letter or number.": "எழுத்து அல்லது எண்ணில் தொடங்கி, 3 முதல் 20 எழுத்துகள், எண்கள், கோடுகளைப் பயன்படுத்தவும்.",
+  "Another business has this code.": "இந்தக் குறியீடு வேறொரு வணிகத்திடம் உள்ளது.",
+  "Choose an industry.": "ஒரு தொழிலைத் தேர்ந்தெடுக்கவும்.",
+  "Add the owner.": "உரிமையாளரைச் சேர்க்கவும்.",
+  "Choose a plan.": "ஒரு திட்டத்தைத் தேர்ந்தெடுக்கவும்.",
+  "The subscription has already ended. Choose a later date.": "சந்தா ஏற்கெனவே முடிந்துவிட்டது. பிந்தைய தேதியைத் தேர்ந்தெடுக்கவும்.",
+  "Restored from the archive.": "காப்பகத்திலிருந்து மீட்கப்பட்டது.",
+  "This cannot be done to a business that is :status.": ":status நிலையில் உள்ள வணிகத்திற்கு இதைச் செய்ய முடியாது.",
+  "The currency cannot change once the business has been activated, because its amounts are kept in it.": "வணிகம் செயல்படுத்தப்பட்ட பிறகு நாணயத்தை மாற்ற முடியாது, ஏனெனில் தொகைகள் அதிலேயே பதிவாகியுள்ளன.",
+  "This business has been activated, so its owner is now among its users.": "இந்த வணிகம் செயல்படுத்தப்பட்டுவிட்டது, எனவே உரிமையாளர் இப்போது அதன் பயனர்களில் உள்ளார்.",
+  "Please fill this in.": "இதை நிரப்பவும்."
 }

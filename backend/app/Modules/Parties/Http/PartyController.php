@@ -2,9 +2,11 @@
 
 namespace App\Modules\Parties\Http;
 
+use App\Modules\Access\OwnRecords;
 use App\Modules\IndustryConfig\EntityFields;
 use App\Modules\Parties\PartyService;
 use App\Support\Listing;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,7 +24,7 @@ class PartyController
     public function index(Request $request): JsonResponse
     {
         $filter = $request->validate(['q' => ['nullable', 'string', 'max:200'], 'active' => ['nullable', 'boolean']]);
-        $page = Listing::matching($this->model()->newQuery(), $filter['q'] ?? null)
+        $page = Listing::matching($this->records($request), $filter['q'] ?? null)
             ->where('is_active', (bool) ($filter['active'] ?? true))->orderBy('name')->orderBy('id')->paginate(Listing::PER_PAGE);
 
         return Listing::respond($page, $this->payload($request));
@@ -30,7 +32,7 @@ class PartyController
 
     public function show(Request $request, int $id): JsonResponse
     {
-        return $this->respond($request, $this->find($id));
+        return $this->respond($request, $this->find($request, $id));
     }
 
     public function store(Request $request): JsonResponse
@@ -40,32 +42,32 @@ class PartyController
 
     public function update(Request $request, int $id): JsonResponse
     {
-        return $this->respond($request, $this->parties->save($this->entity, $this->find($id), $request->all(), $request->user()));
+        return $this->respond($request, $this->parties->save($this->entity, $this->find($request, $id), $request->all(), $request->user()));
     }
 
     public function active(Request $request, int $id): JsonResponse
     {
-        $party = $this->find($id);
+        $party = $this->find($request, $id);
         $this->parties->setActive($this->entity, $party, $request->validate(['is_active' => ['required', 'boolean']])['is_active']);
 
         return $this->respond($request, $party);
     }
 
-    public function destroy(int $id): JsonResponse
+    public function destroy(Request $request, int $id): JsonResponse
     {
-        $this->parties->delete($this->entity, $this->find($id));
+        $this->parties->delete($this->entity, $this->find($request, $id));
 
         return new JsonResponse(null, 204);
     }
 
-    private function model(): Model
+    private function records(Request $request): Builder
     {
-        return new (PartyService::MODELS[$this->entity]);
+        return OwnRecords::limit(PartyService::MODELS[$this->entity]::query(), $request->user());
     }
 
-    private function find(int $id): Model
+    private function find(Request $request, int $id): Model
     {
-        return $this->model()->newQuery()->findOrFail($id);
+        return $this->records($request)->findOrFail($id);
     }
 
     private function respond(Request $request, Model $party, int $status = 200): JsonResponse

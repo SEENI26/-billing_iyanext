@@ -46,17 +46,19 @@ class TenantConfigurator
 
     /**
      * Adds modules the business has never had, and changes none that it has.
-     * One that needs something the business lacks waits, switched off.
+     * One that is not in its plan, or needs something the business lacks, waits switched off.
      *
      * @param  array<string, bool>  $offer  module key => on by default
+     * @param  'platform'|'industry'  $by
      */
-    public function offer(array $offer): void
+    public function offer(array $offer, string $by = 'platform'): void
     {
         $modules = $this->catalogue->modules();
+        $plan = $this->planModules();
         $known = TenantModule::pluck('module_id')->all();
         $new = array_filter($offer, fn ($key) => ! $modules[$key]['is_core'] && ! in_array($modules[$key]['id'], $known), ARRAY_FILTER_USE_KEY);
         $on = [...$this->assigned($modules), ...array_keys(array_filter($modules, fn ($m) => $m['is_core']))];
-        $wanted = array_keys(array_filter($new));
+        $wanted = array_filter(array_keys(array_filter($new)), fn ($key) => $modules[$key]['is_active'] && ($plan === null || in_array($key, $plan, true)));
         do {
             $ready = array_filter($wanted, fn ($key) => array_diff($modules[$key]['needs'], $on) === []);
             $on = [...$on, ...$ready];
@@ -64,9 +66,16 @@ class TenantConfigurator
         } while ($ready);
 
         foreach (array_keys($new) as $key) {
-            TenantModule::create(['module_id' => $modules[$key]['id'], 'enabled' => in_array($key, $on, true), 'set_by' => 'platform']);
+            TenantModule::create(['module_id' => $modules[$key]['id'], 'enabled' => in_array($key, $on, true), 'set_by' => $by]);
         }
         $this->changed();
+    }
+
+    /** Whether the present list could be assigned again, for a business that is about to open. */
+    public function mustBeValid(): void
+    {
+        $modules = $this->catalogue->modules();
+        $this->mustBeAssignable($this->assigned($modules), $modules);
     }
 
     /** Makes every signed-in screen pick up the new configuration. */
@@ -83,11 +92,18 @@ class TenantConfigurator
         return array_keys(array_filter($modules, fn ($m) => ! $m['is_core'] && in_array($m['id'], $ids)));
     }
 
+    /** @return ?list<string> null when the plan has every module, or there is no plan yet */
+    private function planModules(): ?array
+    {
+        $planId = Subscription::where('is_current', true)->value('plan_id');
+
+        return $planId ? $this->catalogue->planModules($planId) : null;
+    }
+
     /** A module that needs a GSTIN may be given to a business without one: it starts working once there is a GSTIN. */
     private function mustBeAssignable(array $keys, array $modules): void
     {
-        $planId = Subscription::where('is_current', true)->value('plan_id');
-        $plan = $planId ? $this->catalogue->planModules($planId) : null;
+        $plan = $this->planModules();
 
         foreach ($keys as $key) {
             if (! ($modules[$key]['is_active'] ?? false)) {

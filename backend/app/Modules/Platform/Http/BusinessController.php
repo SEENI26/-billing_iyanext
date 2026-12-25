@@ -2,6 +2,7 @@
 
 namespace App\Modules\Platform\Http;
 
+use App\Modules\Identity\Models\Invitation;
 use App\Modules\Identity\Models\Membership;
 use App\Modules\Identity\Models\User;
 use App\Modules\IndustryConfig\Catalogue;
@@ -10,25 +11,27 @@ use App\Modules\IndustryConfig\Models\Industry;
 use App\Modules\IndustryConfig\Models\Module;
 use App\Modules\IndustryConfig\Models\State;
 use App\Modules\IndustryConfig\Models\TenantModule;
-use App\Modules\IndustryConfig\TenantConfigurator;
 use App\Modules\Platform\BusinessQuery;
-use App\Modules\Platform\PlatformAudit;
 use App\Modules\Platform\PlatformSettings;
+use App\Modules\Provisioning\Lifecycle;
+use App\Modules\Subscription\LimitGuard;
+use App\Modules\Subscription\Models\Subscription;
 use App\Modules\Subscription\SubscriptionService;
 use App\Modules\Tenancy\BusinessAccess;
+use App\Modules\Tenancy\BusinessProfile;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\TenantContext;
 use App\Modules\Tenancy\TenantScope;
-use App\Modules\Tenancy\TenantStatus;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
+/** What the platform's staff see of the businesses. */
 class BusinessController
 {
     private const LISTED = ['id', 'public_code', 'business_code', 'business_name', 'owner_name', 'mobile', 'email', 'district', 'status', 'created_via', 'created_at'];
 
-    public function __construct(private PlatformAudit $audit, private TenantConfigurator $configurator, private TenantContext $context, private SubscriptionService $subscriptions, private BusinessAccess $access) {}
+    public function __construct(private TenantContext $context, private SubscriptionService $subscriptions, private BusinessAccess $access) {}
 
     public function overview(PlatformSettings $settings): JsonResponse
     {
@@ -80,69 +83,33 @@ class BusinessController
         ]);
     }
 
-    public function show(Tenant $business, Catalogue $catalogue, ConfigResolver $resolver): JsonResponse
+    public function show(Tenant $business, Catalogue $catalogue, ConfigResolver $resolver, Lifecycle $lifecycle, LimitGuard $limits): JsonResponse
     {
-        $offered = $this->context->run($business, fn () => TenantModule::all()->keyBy('module_id'));
+        $subscription = $this->subscriptions->current($business);
+        $inside = $this->context->run($business, fn () => [
+            'users_count' => User::active()->count(),
+            'offered' => TenantModule::all()->keyBy('module_id'),
+            'owner' => Invitation::waiting()->where('is_owner', true)->latest('id')->first()?->payload(),
+            'usage' => $limits->usage(),
+            'periods' => Subscription::with('plan')->latest('id')->get()->map(fn ($s) => ['plan' => $s->plan->name] + $s->only(['starts_on', 'trial_ends_on', 'ends_on', 'is_current', 'created_at'])),
+        ]);
         $on = $resolver->for($business)->modules;
 
-        return new JsonResponse(['data' => $business->only([...self::LISTED, 'address', 'pin_code', 'gst_status', 'gstin', 'suspended_at', 'suspension_reason', 'support_access_enabled']) + [
-            'state' => State::find($business->state_id)->name,
-            'industry' => Industry::find($business->industry_id)->only(['id', 'name']),
-            'plan' => $this->subscriptions->current($business)?->plan->only(['id', 'name']),
-            'users_count' => $this->context->run($business, fn () => User::count()),
+        return new JsonResponse(['data' => $business->only([...self::LISTED, ...BusinessProfile::FIELDS, ...BusinessProfile::PLATFORM_FIELDS, 'activated_at', 'suspended_at', 'suspension_reason', 'archived_at', 'support_access_enabled']) + [
+            'state' => $this->access->state($business),
+            'region' => State::find($business->state_id)->name,
+            'has_logo' => $business->logo_path !== null,
+            'industry' => Industry::find($business->industry_id)?->only(['id', 'key', 'name']),
+            'subscription' => $subscription ? ['plan' => $subscription->plan->only(['id', 'name'])] + $subscription->only(['starts_on', 'trial_days', 'trial_ends_on', 'ends_on']) : null,
+            'periods' => $inside['periods'],
+            'usage' => $inside['usage'],
+            'users_count' => $inside['users_count'],
+            'owner' => $inside['owner'],
+            // Only while it is being set up.
+            'checklist' => $business->activated_at ? null : $lifecycle->checklist($business),
             'modules' => array_values(array_map(fn ($m) => array_intersect_key($m, array_flip(['key', 'name', 'description', 'group', 'needs', 'is_core', 'is_active', 'is_built', 'requires_gstin'])) + [
-                'chosen' => $m['is_core'] || (bool) $offered->get($m['id'])?->enabled, 'offered' => $m['is_core'] || $offered->has($m['id']), 'working' => in_array($m['key'], $on, true),
+                'chosen' => $m['is_core'] || (bool) $inside['offered']->get($m['id'])?->enabled, 'offered' => $m['is_core'] || $inside['offered']->has($m['id']), 'working' => in_array($m['key'], $on, true),
             ], $catalogue->modules())),
         ]]);
-    }
-
-    public function activate(Tenant $business): JsonResponse
-    {
-        return $this->change($business, 'business.activated', ['status' => TenantStatus::Active->value, 'suspended_at' => null, 'suspension_reason' => null]);
-    }
-
-    public function suspend(Request $request, Tenant $business): JsonResponse
-    {
-        $reason = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:500']])['reason'];
-
-        return $this->change($business, 'business.suspended', ['status' => TenantStatus::Suspended->value, 'suspended_at' => now()->toDateTimeString(), 'suspension_reason' => $reason]);
-    }
-
-    public function extendTrial(Request $request, Tenant $business): JsonResponse
-    {
-        $until = $request->validate(['until' => ['required', 'date_format:Y-m-d', 'after:today', 'before:+1 year']])['until'];
-
-        $this->audit->onBusiness($business, 'business.trial_extended', ['ends_on' => $until], fn () => $this->subscriptions->set($business, ['ends_on' => $until]));
-
-        return new JsonResponse(null, 204);
-    }
-
-    public function plan(Request $request, Tenant $business): JsonResponse
-    {
-        $id = $request->validate(['plan_id' => ['required', 'integer', Rule::exists('plans', 'id')->where('is_active', true)]])['plan_id'];
-
-        $this->audit->onBusiness($business, 'business.plan_changed', ['plan_id' => $id], fn () => $this->subscriptions->set($business, ['plan_id' => $id]));
-
-        return new JsonResponse(null, 204);
-    }
-
-    public function modules(Request $request, Tenant $business): JsonResponse
-    {
-        $keys = $request->validate(['modules' => ['present', 'array', 'list'], 'modules.*' => ['string', 'max:60', 'distinct']])['modules'];
-        // The configurator writes the business's own log.
-        $change = $this->context->run($business, fn () => $this->configurator->assign($keys));
-        $this->audit->record('business.modules_changed', $business, ['removed' => $change['removed']], ['added' => $change['added']], $business);
-
-        return new JsonResponse(null, 204);
-    }
-
-    private function change(Tenant $business, string $action, array $values): JsonResponse
-    {
-        $this->audit->onBusiness($business, $action, $values, function () use ($business, $values) {
-            $business->update($values);
-            $this->configurator->changed();
-        });
-
-        return new JsonResponse(null, 204);
     }
 }

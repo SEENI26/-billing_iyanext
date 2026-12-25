@@ -4,6 +4,7 @@ use App\Modules\Access\Http\RequirePermission;
 use App\Modules\Catalog\Console\RebuildSearchCommand;
 use App\Modules\Identity\Http\EnsurePasswordChanged;
 use App\Modules\IndustryConfig\Http\RequireCapability;
+use App\Modules\Platform\Console\BackupDatabaseCommand;
 use App\Modules\Platform\Console\PlatformAdminCommand;
 use App\Modules\Platform\Http\EnsureAdminReady;
 use App\Modules\Platform\Http\SelectSession;
@@ -26,7 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
-    ->withCommands([PlatformAdminCommand::class, RebuildSearchCommand::class, StockCheckCommand::class])
+    ->withCommands([PlatformAdminCommand::class, BackupDatabaseCommand::class, RebuildSearchCommand::class, StockCheckCommand::class])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append([SelectSession::class, GuestLanguage::class]);
         $middleware->statefulApi();

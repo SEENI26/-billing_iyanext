@@ -21,8 +21,8 @@ beforeEach(function () {
     $this->can = fn (User $u, string $key) => asTenant($this->tenant, fn () => app(PermissionChecker::class)->allows($u, $key));
 });
 
-it('starts every business with the eight roles', fn () => expect(asTenant($this->tenant, fn () => Role::orderBy('id')->pluck('key')->all()))
-    ->toBe(['owner', 'administrator', 'manager', 'cashier', 'billing_operator', 'inventory_manager', 'accountant', 'salesperson']));
+it('starts every business with the ten roles', fn () => expect(asTenant($this->tenant, fn () => Role::orderBy('id')->pluck('key')->all()))
+    ->toBe(['owner', 'administrator', 'manager', 'cashier', 'billing_operator', 'inventory_manager', 'accountant', 'salesperson', 'installation_manager', 'technician']));
 
 it('lets a cashier bill, and not see purchase prices, delete products or open financial reports', function () {
     $cashier = ($this->hire)('cashier');

@@ -1,5 +1,5 @@
 import { ApiError, LoadError, Loading } from '@iyanext/ui'
-import { Building2, ClipboardList, Factory, Layers3, LifeBuoy, LogOut, Menu, PanelsTopLeft, ScrollText, X } from 'lucide-react'
+import { Building2, ClipboardList, Factory, Layers3, LifeBuoy, LogOut, Menu, PanelsTopLeft, ScrollText, SlidersHorizontal, X } from 'lucide-react'
 import { type ComponentType, useEffect, useState } from 'react'
 import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router'
 import { api, queryClient, useMe } from './api'
@@ -11,13 +11,15 @@ import { Industries } from './screens/Industries'
 import { Modules } from './screens/Modules'
 import { Overview } from './screens/Overview'
 import { Plans } from './screens/Plans'
+import { Settings } from './screens/Settings'
+import { Setup } from './screens/Setup'
 import { Support, SupportSession } from './screens/Support'
 
 type Link = [to: string, name: string, Icon: ComponentType<{ size?: number; strokeWidth?: number; 'aria-hidden'?: boolean }>]
 /** The console in three groups: what is running, how it is set up, and what was done. */
 const GROUPS: [name: string, links: Link[]][] = [
   ['Running', [['/', 'Overview', PanelsTopLeft], ['/businesses', 'Businesses', Building2], ['/support', 'Support access', LifeBuoy]]],
-  ['Set-up', [['/plans', 'Plans', ClipboardList], ['/industries', 'Industries', Factory], ['/modules', 'Modules and fields', Layers3]]],
+  ['Set-up', [['/plans', 'Plans', ClipboardList], ['/industries', 'Industries', Factory], ['/modules', 'Modules and fields', Layers3], ['/settings', 'Settings', SlidersHorizontal]]],
   ['Records', [['/audit', 'Audit log', ScrollText]]],
 ]
 
@@ -71,10 +73,13 @@ export function App() {
           <Routes>
             <Route path="/" element={<Overview />} />
             <Route path="/businesses" element={<Businesses />} />
+            <Route path="/businesses/new" element={<Setup />} />
             <Route path="/businesses/:id" element={<Business />} />
+            <Route path="/businesses/:id/setup/:step?" element={<Setup />} />
             <Route path="/plans" element={<Plans />} />
             <Route path="/industries" element={<Industries />} />
             <Route path="/modules" element={<Modules />} />
+            <Route path="/settings" element={<Settings />} />
             <Route path="/audit" element={<AuditLog />} />
             <Route path="/support" element={<Support />} />
             <Route path="/support/:id" element={<SupportSession />} />
@@ -86,10 +91,10 @@ export function App() {
   )
 }
 
-/** The bill book, closed: blue original over its pink and yellow copies. */
+/** The IYANEXT eagle, with the console named beside it. */
 export const Brand = () => (
-  <p className="flex min-h-14 items-center gap-3 py-3 text-lg font-bold leading-none [font-stretch:80%] lg:min-h-18">
-    <svg aria-hidden viewBox="0 0 32 32" className="size-7 shrink-0"><path fill="#f7e38b" d="M10 8h19v22H10z" /><path fill="#f5c3d2" d="M7 5h19v22H7z" /><path fill="#26399a" d="M3 2h20v22H3z" /><path fill="#fff" d="M7 7h12v2H7zm0 5h12v2H7zm6 5h6v2h-6z" /></svg>
+  <p className="flex min-h-14 items-center gap-2.5 py-3 text-lg font-bold leading-none [font-stretch:80%] lg:min-h-18">
+    <img src="/brand/eagle.svg" alt="" width={34} height={34} className="shrink-0" />
     <span>Iyanext <span className="font-medium text-white/70">console</span></span>
   </p>
 )

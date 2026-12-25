@@ -33,6 +33,12 @@ class ConfigController
         ]]);
     }
 
+    /** What the sign-in and sign-up pages say before anyone has signed in. */
+    public function about(PlatformSettings $settings): JsonResponse
+    {
+        return new JsonResponse(['data' => array_intersect_key($settings->all(), array_flip(['sign_up_open', 'support_email', 'support_phone']))]);
+    }
+
     /** Shown on the public sign-up form. */
     public function industries(Catalogue $catalogue): JsonResponse
     {

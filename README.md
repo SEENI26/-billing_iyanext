@@ -90,5 +90,19 @@ Phase 6 covers deployment. These settings already matter:
   it an imported list stays at "checked 0 rows".
 - Set real mail settings. Leave `CACHE_LIMITER` unset.
 - In production the console refuses administrators who have not set up an authenticator app.
-- Back up the database and `backend/storage/app`, which holds logos, product pictures and imported files. Imported files
-  are not cleared away by themselves yet. Automated backups are not set up yet.
+- Run `php artisan schedule:run` every minute (cron). At 01:30 (UTC) it writes a compressed backup of the database to
+  `backend/storage/app/private/backups` and keeps the newest 14. Set `MYSQLDUMP_PATH` if `mysqldump` is not on the path.
+  Those files are on the same machine and hold every business's data: copy them somewhere else, encrypted, every day.
+- Copy `backend/storage/app` as well. It holds logos, product pictures and imported files, which the database backup does
+  not contain. Imported files are not cleared away by themselves yet.
+
+### Putting a backup back
+
+`php artisan backup:database` makes one at any time. To restore, always into a new, empty database first:
+
+1. `php artisan down`, and stop the queue worker.
+2. Create an empty database, for example `iyanext_restored`, with `utf8mb4`, and give the application's user its rights on it.
+3. `gunzip -c backend/storage/app/private/backups/<file>.sql.gz | mysql --default-character-set=utf8mb4 -u <admin> -p iyanext_restored`
+4. Set `DB_DATABASE=iyanext_restored`, run `php artisan config:clear`, and `php artisan migrate --database=migrator` if the
+   code is newer than the backup.
+5. Sign in and check a business, then `php artisan up` and start the worker. Keep the old database until you are sure.
