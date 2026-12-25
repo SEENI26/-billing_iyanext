@@ -9,7 +9,7 @@ interface Detail {
   id: number; public_code: string; business_name: string; owner_name: string; mobile: string; email: string; address: string; district: string; pin_code: string; state: string
   status: State; created_at: string; gst_status: string; gstin: string | null; plan_id: number; suspended_at: string | null; suspension_reason: string | null; support_access_enabled: boolean
   industry: { id: number; name: string }; plan: { id: number; name: string; user_limit: number | null }; users_count: number
-  modules: { key: string; name: string; group: string; is_core: boolean; is_active: boolean; chosen: boolean; offered: boolean; working: boolean }[]
+  modules: { key: string; name: string; group: string; is_core: boolean; is_active: boolean; is_built: boolean; needs: string[]; chosen: boolean; offered: boolean; working: boolean }[]
 }
 type Asking = 'suspend' | 'trial' | 'plan' | 'support'
 
@@ -22,7 +22,14 @@ export function Business() {
 function View({ b }: { b: Detail }) {
   const [asking, setAsking] = useState<Asking | null>(null)
   const activate = useAct(() => api.post(`/businesses/${b.id}/activate`), 'Business activated')
-  const module = useAct(({ key, enabled }: { key: string; enabled: boolean }) => api.put(`/businesses/${b.id}/modules/${key}`, { enabled }), 'Module changed')
+  const module = useAct(({ key, enabled }: { key: string; enabled: boolean }) => {
+    // What a module needs comes with it. Taking away one that others need is refused, naming them.
+    const byKey = new Map(b.modules.map((m) => [m.key, m]))
+    const on = new Set(b.modules.filter((m) => m.chosen && !m.is_core && m.key !== key).map((m) => m.key))
+    const add = (k: string) => { if (on.has(k) || byKey.get(k)?.is_core) return; on.add(k); byKey.get(k)?.needs.forEach(add) }
+    if (enabled) add(key)
+    return api.put(`/businesses/${b.id}/modules`, { modules: [...on] })
+  }, 'Modules changed')
   const rows: [string, React.ReactNode][] = [
     ['Owner', b.owner_name], ['Mobile', b.mobile], ['Email', b.email], ['Address', `${b.address}, ${b.district}, ${b.state} ${b.pin_code}`], ['Industry', b.industry.name],
     ['GST', b.gstin ?? 'Not registered'], ['Plan', b.plan.name], ['Users', `${b.users_count}${b.plan.user_limit ? ` of ${b.plan.user_limit}` : ''}`], ['Joined', <When key="j" at={b.created_at} />], ['Business code', b.public_code],
@@ -47,7 +54,7 @@ function View({ b }: { b: Detail }) {
           {module.error && <div className="mb-3"><Notice tone="bad">{problemOf(module.error)}</Notice></div>}
           <ul className="grid gap-x-8 rounded-control bg-white p-4 sm:grid-cols-2 sm:px-6">
             {b.modules.filter((m) => !m.is_core).map((m) => (
-              <li key={m.key} className="flex items-center justify-between gap-3 border-b border-rule py-1"><span>{m.name} {m.chosen && !m.working && <Tag tone="warn">Not available on this plan or GST status</Tag>}</span>
+              <li key={m.key} className="flex items-center justify-between gap-3 border-b border-rule py-1"><span>{m.name} {!m.is_built && <Tag>Not built yet</Tag>} {m.chosen && !m.working && <Tag tone="warn">Not available on this plan or GST status</Tag>}</span>
                 <Switch hideLabel label={m.name} checked={m.chosen} disabled={module.isPending} onChange={(enabled) => module.mutate({ key: m.key, enabled })} /></li>
             ))}
           </ul>

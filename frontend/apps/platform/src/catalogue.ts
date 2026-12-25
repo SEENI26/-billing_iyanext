@@ -4,8 +4,8 @@ import { api } from './api'
 
 export interface CatalogueField extends FieldDefinition { is_searchable: boolean; show_in_list: boolean; sort_order: number }
 export interface CatalogueModule {
-  id: number; key: string; name: string; name_ta: string; description: string; description_ta: string; group: string; is_core: boolean; is_active: boolean; requires_gstin: boolean
-  capabilities: string[]; needs: string[]; columns: ColumnDefinition[]; widgets: { key: string; label: string }[]; fields: CatalogueField[]
+  id: number; key: string; name: string; name_ta: string; description: string; description_ta: string; group: string; is_core: boolean; is_active: boolean; is_built: boolean; requires_gstin: boolean
+  capabilities: string[]; needs: string[]; columns: ColumnDefinition[]; widgets: { key: string; label: string; is_standard: boolean }[]; fields: CatalogueField[]
 }
 export interface Catalogue { data: CatalogueModule[]; capabilities: { key: string; description: string }[]; document_types: { key: string; name: string }[] }
 
@@ -26,6 +26,6 @@ export function preview(on: Set<string>, all: CatalogueModule[]) {
   return {
     fields: modules.flatMap((m) => m.fields).filter((f) => f.entity === 'product').sort((a, b) => a.sort_order - b.sort_order),
     columns: modules.flatMap((m) => m.columns),
-    widgets: modules.flatMap((m) => m.widgets.map((w) => ({ ...w, always: m.is_core }))),
+    widgets: modules.flatMap((m) => m.widgets.map((w) => ({ ...w, always: w.is_standard }))),
   }
 }
