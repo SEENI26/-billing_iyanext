@@ -53,3 +53,21 @@ for (const [size, width, height] of [['phone', 360, 740], ['tablet', 820, 1180],
     }
   })
 }
+
+for (const [size, width, height] of [['phone', 360, 740], ['laptop', 1366, 680]] as const) {
+  test(`registering fits a ${size}, and says what is missing`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    for (const [language, name] of [['en', 'English'], ['ta', 'தமிழ்']] as const) {
+      const t = words[language]
+      await page.goto('/register')
+      await page.getByRole('button', { name }).click()
+      await expect(page.getByRole('heading', { name: t.step_business })).toBeVisible()
+      await page.getByRole('button', { name: t.continue, exact: true }).click()
+      await expect(page.getByText(t.fill_this)).toHaveCount(5)
+      await expect(page.getByRole('textbox', { name: t.business_name, exact: true })).toBeFocused()
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+    }
+    await page.getByRole('link', { name: words.ta.sign_in, exact: true }).click()
+    await expect(page.getByRole('heading', { name: words.ta.sign_in_heading })).toBeVisible()
+  })
+}

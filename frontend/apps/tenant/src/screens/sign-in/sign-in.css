@@ -13,6 +13,7 @@
   .sign-in .control::placeholder { color: var(--color-soft); opacity: 1; text-overflow: ellipsis; }
   .sign-in .control:focus { outline: 0; border-color: var(--color-carbon); box-shadow: 0 0 0 3px rgb(36 84 214 / 0.28); }
   .sign-in .control[aria-invalid='true'] { border-color: var(--color-bad); }
+  .sign-in input.control[type='file'] { background: #fff; color: inherit; }
   .sign-in .with-icon { position: relative; }
   .sign-in .with-icon > svg { position: absolute; z-index: 1; left: 15px; top: 15px; color: var(--color-carbon); pointer-events: none; }
   .sign-in .with-icon .control { padding-left: 48px; }

@@ -1,13 +1,15 @@
 import { BillSheet, Button, type ColumnDefinition, Field, Icon, type Language, LoadError, Notice, placeErrors, setLanguage, useLanguage, useToast } from '@iyanext/ui'
 import { useQuery } from '@tanstack/react-query'
+import { ArrowRight, LoaderCircle, Lock, Mail, Phone, Store, User } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { type SubmitHandler, useForm } from 'react-hook-form'
 import { Link } from 'react-router'
 import { api, read } from '../api'
 import { queryClient } from '../session'
 import { uploadImage } from './ImagePicker'
-import { Outside } from './Outside'
 import { PasswordInput } from './PasswordInput'
+import { Headline } from './sign-in/Showcase'
+import { card, SignInPage } from './sign-in/SignInFrame'
 
 export interface State { id: number; gst_code: string; name: string; name_ta: string }
 interface Industry { key: string; name: string; name_ta: string; summary: string; summary_ta: string; icon: string; modules: { key: string; name: string; name_ta: string }[]; columns: ColumnDefinition[] }
@@ -79,22 +81,23 @@ export function Register() {
   const failed = states.error ?? industries.error
 
   return (
-    <Outside wide>
-      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
-        <form noValidate onSubmit={(e) => { e.preventDefault(); void next() }} className="rounded-control bg-white p-4 sm:p-8">
-          <p className="figures text-soft">{t('step_of', { step: step + 1, total: 3 })}</p>
-          <h1 ref={heading} tabIndex={-1} className="mb-6 text-3xl outline-none">{titles[step]}</h1>
+    <SignInPage>
+      <main className="mx-auto grid w-full max-w-[94rem] flex-1 items-start gap-8 px-4 pb-10 pt-5 max-lg:max-w-[46rem] sm:px-8 lg:grid-cols-[minmax(0,45fr)_minmax(0,55fr)] lg:gap-12 lg:px-12 lg:pt-8">
+        <form noValidate onSubmit={(e) => { e.preventDefault(); void next() }} className={`${card} lg:px-11`}>
+          <p className="figures font-medium text-soft">{t('step_of', { step: step + 1, total: STEPS.length })}</p>
+          <div aria-hidden className="mb-4 mt-2 flex gap-2">{STEPS.map((names, i) => <span key={names[0]} className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${i <= step ? 'bg-carbon' : 'bg-rule'}`} />)}</div>
+          <h1 ref={heading} tabIndex={-1} className="mb-6 text-[1.7rem] font-bold text-[#14264b] outline-none sm:text-3xl [:lang(ta)_&]:text-2xl">{titles[step]}</h1>
           {problem && <div className="mb-4"><Notice tone="bad">{problem}</Notice></div>}
           {failed && <div className="mb-4"><LoadError error={failed} onRetry={() => { void states.refetch(); void industries.refetch() }} /></div>}
 
           {step === 0 && (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field className="sm:col-span-2" label={t('business_name')} error={error('business_name')}>{(p) => <input {...p} className="control" autoComplete="organization" {...register('business_name', needed)} />}</Field>
-              <Field className="sm:col-span-2" label={t('owner_name')} error={error('owner_name')}>{(p) => <input {...p} className="control" autoComplete="name" {...register('owner_name', needed)} />}</Field>
-              <Field label={t('mobile')} error={error('mobile')}>{(p) => <input {...p} type="tel" inputMode="tel" className="control figures" autoComplete="tel" {...register('mobile', { ...needed, validate: (v) => /^(\+?91|0)?[6-9]\d{9}$/.test(v.replace(/[\s-]/g, '')) || t('valid_mobile') })} />}</Field>
-              <Field label={t('email')} error={error('email')}>{(p) => <input {...p} type="email" className="control" autoComplete="email" {...register('email', { ...needed, pattern: { value: /^\S+@\S+\.\S+$/, message: t('valid_email') } })} />}</Field>
-              <Field label={t('password')} hint={t('password_hint')} error={error('password')}>{(p) => <PasswordInput {...p} autoComplete="new-password" {...register('password', { ...needed, validate: (v) => (v.length >= 8 && /\p{L}/u.test(v) && /\d/.test(v)) || t('password_hint') })} />}</Field>
-              <Field label={t('repeat_password')} error={error('password_confirmation')}>{(p) => <PasswordInput {...p} autoComplete="new-password" {...register('password_confirmation', { validate: (v) => v === getValues('password') || t('passwords_differ') })} />}</Field>
+            <div className="grid gap-4 sm:grid-cols-2 lg:max-xl:grid-cols-1">
+              <Field className="col-span-full" label={t('business_name')} error={error('business_name')}>{(p) => <div className="with-icon"><Store size={22} aria-hidden /><input {...p} className="control" autoComplete="organization" {...register('business_name', needed)} /></div>}</Field>
+              <Field className="col-span-full" label={t('owner_name')} error={error('owner_name')}>{(p) => <div className="with-icon"><User size={22} aria-hidden /><input {...p} className="control" autoComplete="name" {...register('owner_name', needed)} /></div>}</Field>
+              <Field label={t('mobile')} error={error('mobile')}>{(p) => <div className="with-icon"><Phone size={22} aria-hidden /><input {...p} type="tel" inputMode="tel" className="control figures" autoComplete="tel" {...register('mobile', { ...needed, validate: (v) => /^(\+?91|0)?[6-9]\d{9}$/.test(v.replace(/[\s-]/g, '')) || t('valid_mobile') })} /></div>}</Field>
+              <Field label={t('email')} error={error('email')}>{(p) => <div className="with-icon"><Mail size={22} aria-hidden /><input {...p} type="email" className="control" autoComplete="email" {...register('email', { ...needed, pattern: { value: /^\S+@\S+\.\S+$/, message: t('valid_email') } })} /></div>}</Field>
+              <Field label={t('password')} hint={t('password_hint')} error={error('password')}>{(p) => <div className="with-icon"><Lock size={22} aria-hidden /><PasswordInput {...p} autoComplete="new-password" {...register('password', { ...needed, validate: (v) => (v.length >= 8 && /\p{L}/u.test(v) && /\d/.test(v)) || t('password_hint') })} /></div>}</Field>
+              <Field className="[:lang(ta)_&]:[&>label]:[font-stretch:80%]" label={t('repeat_password')} error={error('password_confirmation')}>{(p) => <div className="with-icon"><Lock size={22} aria-hidden /><PasswordInput {...p} autoComplete="new-password" {...register('password_confirmation', { validate: (v) => v === getValues('password') || t('passwords_differ') })} /></div>}</Field>
             </div>
           )}
 
@@ -102,7 +105,7 @@ export function Register() {
             <div className="space-y-6">
               <fieldset>
                 <legend className="mb-2 font-medium">{t('what_kind')}</legend>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:max-[90rem]:grid-cols-2">
                   {industries.data?.map((i) => (
                     <label key={i.key} className="flex min-h-14 items-center gap-2.5 rounded-control border border-rule px-3 py-2 leading-tight hover:bg-carbon-wash has-checked:border-carbon has-checked:bg-carbon has-checked:font-semibold has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-carbon">
                       <input type="radio" value={i.key} className="sr-only" {...register('industry', needed)} /><Icon name={i.icon} />{named(i)}
@@ -145,20 +148,24 @@ export function Register() {
             </div>
           )}
 
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Button type="submit" busy={formState.isSubmitting}>{t(step === 2 ? 'create_business' : 'continue')}</Button>
-            {step > 0 && <Button look="quiet" onClick={() => goTo(step - 1)}>{t('back')}</Button>}
+          <div className="mt-8 flex gap-3">
+            <Button type="submit" className="group min-h-[52px] flex-1 text-lg" busy={formState.isSubmitting}>
+              {t(step === 2 ? 'create_business' : 'continue')}
+              {formState.isSubmitting ? <LoaderCircle size={20} aria-hidden className="animate-spin" /> : <ArrowRight size={20} aria-hidden className="transition-transform group-hover:translate-x-1" />}
+            </Button>
+            {step > 0 && <Button look="quiet" className="min-h-[52px] text-lg" onClick={() => goTo(step - 1)}>{t('back')}</Button>}
           </div>
-          {step === 0 && <p className="mt-6">{t('already_registered')} <Link to="/login" className="font-semibold text-carbon underline underline-offset-4">{t('sign_in')}</Link></p>}
+          {step === 0 && <p className="mt-5 text-center">{t('already_registered')} <Link to="/login" className="font-semibold text-carbon underline-offset-4 hover:underline">{t('sign_in')}</Link></p>}
         </form>
 
-        <aside className={`lg:sticky lg:top-8 ${step === 1 ? '' : 'hidden lg:block'}`}>
+        <aside className={`lg:sticky lg:top-8 lg:order-first ${step === 1 ? '' : 'max-lg:hidden'}`}>
+          <Headline className="mb-8 text-[clamp(2.1rem,3.2vw,3.3rem)] leading-[1.1] max-lg:hidden [:lang(ta)_&]:text-[clamp(1.6rem,2.3vw,2.4rem)] [:lang(ta)_&]:leading-[1.35]" />
           <h2 className="mb-3 text-xl">{industry ? t('bill_for', { industry: named(industry) }) : t('your_bill_book')}</h2>
           <BillSheet key={industry?.key ?? 'none'} business={values.business_name} title={t('tax_invoice')} columns={(industry?.columns ?? plainColumns).filter((c) => values.gst_status === 'registered' || c.key !== 'gst')} />
           <p className="mt-3 text-soft">{industry ? t('columns_can_change') : t('pick_kind_to_see')}</p>
         </aside>
-      </div>
-    </Outside>
+      </main>
+    </SignInPage>
   )
 }
 

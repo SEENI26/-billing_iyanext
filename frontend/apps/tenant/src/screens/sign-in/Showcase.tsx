@@ -11,6 +11,12 @@ const CARDS = [
 ] as const
 const NOTHING = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='
 
+/** The words between stars are the ones in blue. */
+export function Headline({ className }: { className: string }) {
+  const { t } = useLanguage()
+  return <p className={`whitespace-pre-line font-bold text-[#14264b] ${className}`}>{t('showcase_headline').split('*').map((part, i) => (i % 2 ? <span key={part} className="text-carbon">{part}</span> : part))}</p>
+}
+
 /** What the product is, beside the form. A phone shows only the headline, and does not download the picture. */
 export function Showcase() {
   const { t } = useLanguage()
@@ -18,10 +24,7 @@ export function Showcase() {
     <section aria-label={t('about_product')} className="sign-in-arrive flex min-w-0 flex-col gap-5 lg:gap-6">
       <div className="grid items-center gap-x-8 md:max-lg:grid-cols-[1fr_1fr] lg:min-h-0 lg:flex-1 lg:grid-rows-[auto_minmax(0,1fr)]">
         <div>
-          <p className="whitespace-pre-line text-[1.6rem] font-bold leading-[1.15] text-[#14264b] md:text-4xl lg:text-[clamp(2.5rem,4.1vw,4.2rem)] lg:short:text-[2.6rem] lg:leading-[1.08] [:lang(ta)_&]:text-[1.35rem] [:lang(ta)_&]:leading-[1.35] md:[:lang(ta)_&]:text-[1.6rem] lg:[:lang(ta)_&]:text-[clamp(2rem,2.9vw,3rem)] lg:short:[:lang(ta)_&]:text-[1.9rem]">
-            {/* The words between stars are the ones in blue. */}
-            {t('showcase_headline').split('*').map((part, i) => (i % 2 ? <span key={part} className="text-carbon">{part}</span> : part))}
-          </p>
+          <Headline className="text-[1.6rem] leading-[1.15] md:text-4xl lg:text-[clamp(2.5rem,4.1vw,4.2rem)] lg:short:text-[2.6rem] lg:leading-[1.08] [:lang(ta)_&]:text-[1.35rem] [:lang(ta)_&]:leading-[1.35] md:[:lang(ta)_&]:text-[1.6rem] lg:[:lang(ta)_&]:text-[clamp(2rem,2.9vw,3rem)] lg:short:[:lang(ta)_&]:text-[1.9rem]" />
           <p className="mt-3 max-w-[42rem] text-lg max-md:hidden">{t('showcase_about')}</p>
           <ul className="mt-4 grid max-w-[40rem] grid-cols-2 gap-x-5 gap-y-1.5 font-medium max-md:hidden xl:grid-cols-3">
             {HIGHLIGHTS.map((key) => <li key={key} className="flex items-start gap-2"><Check size={18} strokeWidth={2.75} aria-hidden className="mt-0.5 shrink-0 text-carbon" />{t(`highlight_${key}`)}</li>)}
