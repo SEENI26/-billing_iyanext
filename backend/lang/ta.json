@@ -62,5 +62,6 @@
   "This file has no rows under the headings.": "இந்தக் கோப்பில் தலைப்புகளுக்குக் கீழே வரிசைகள் இல்லை.",
   "This file is already being imported.": "இந்தக் கோப்பு ஏற்கனவே இறக்குமதி செய்யப்படுகிறது.",
   "This file is not ready to import.": "இந்தக் கோப்பு இறக்குமதிக்கு இன்னும் தயாராக இல்லை.",
-  "Problem": "பிரச்சனை"
+  "Problem": "பிரச்சனை",
+  "The PDF could not be made. Please try again, or print from the browser.": "PDF-ஐ உருவாக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும், அல்லது உலாவியிலிருந்து அச்சிடவும்."
 }

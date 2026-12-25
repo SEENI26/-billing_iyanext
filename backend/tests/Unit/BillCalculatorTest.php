@@ -5,6 +5,8 @@ use App\Modules\Documents\InvalidBill;
 use App\Modules\Documents\TaxMode;
 use App\Support\Decimal;
 use Illuminate\Support\Facades\DB;
+use Random\Engine\Mt19937;
+use Random\Randomizer;
 
 function billCases(string $part): array
 {
@@ -16,7 +18,7 @@ function billCases(string $part): array
 /** Bills nobody chose, the same ones at every run. */
 function randomBills(int $count): Generator
 {
-    $dice = new Random\Randomizer(new Random\Engine\Mt19937(2627));
+    $dice = new Randomizer(new Mt19937(2627));
     $number = fn (int $whole, int $places) => $dice->getInt(0, $whole).'.'.str_pad((string) $dice->getInt(0, 10 ** $places - 1), $places, '0', STR_PAD_LEFT);
     $percent = fn () => $dice->getInt(0, 2) ? null : ['type' => 'percent', 'value' => $number(99, 2)];
 
