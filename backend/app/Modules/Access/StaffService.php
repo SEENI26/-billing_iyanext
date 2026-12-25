@@ -96,7 +96,9 @@ class StaffService
     public function endSessions(?User $actor, User $user): void
     {
         $this->mustBeAbleToManage($actor, $user);
-        $this->mustNotBeShared($user);
+        if ($actor) {
+            $this->mustNotBeShared($user);
+        }
         $this->endAccess($user);
         $this->audit->record('staff.sessions_ended', $user);
     }

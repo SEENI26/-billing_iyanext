@@ -2,12 +2,15 @@
 
 use App\Modules\Access\Models\Role;
 use App\Modules\Identity\IdentityLookup;
+use App\Modules\Identity\InvitationService;
+use App\Modules\Identity\Models\Invitation;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\RegistrationService;
 use App\Modules\IndustryConfig\Models\Module;
 use App\Modules\IndustryConfig\Models\State;
 use App\Modules\IndustryConfig\Models\TenantModule;
 use App\Modules\IndustryConfig\TenantConfigurator;
+use App\Modules\Provisioning\Lifecycle;
 use App\Modules\Subscription\Models\Subscription;
 use App\Modules\Subscription\SubscriptionService;
 use App\Modules\Tenancy\Models\Tenant;
@@ -69,23 +72,33 @@ function tenantOf(User $user): Tenant
     return app(IdentityLookup::class)->businessesOf($user)->sole();
 }
 
-/** The sign-up form, filled in. */
+/** The sign-up form, filled in, as it is sent. */
 function registration(array $overrides = []): array
 {
     return $overrides + [
         'business_name' => 'Sri Murugan Stores', 'owner_name' => 'Kavitha', 'mobile' => '98765 43210', 'email' => 'Kavitha@Shop.test',
-        'password' => 'Secret123', 'password_confirmation' => 'Secret123', 'address' => '12 West Masi Street',
+        'address' => '12 West Masi Street',
         'state_id' => State::where('gst_code', '33')->value('id'), 'district' => 'Madurai', 'pin_code' => '625001', 'industry' => 'stationery',
         'gst_status' => 'registered', 'gstin' => '33AAPFU0939F1Z2', 'financial_year_start_month' => 4, 'language' => 'en',
     ];
 }
 
-/** Registers a business through the real service and returns its owner. */
+/** Takes a business through sign-up, activation and the owner's invitation, and returns the owner. */
 function registerBusiness(string $industry = 'stationery', array $overrides = []): User
 {
-    return app(RegistrationService::class)->register(registration($overrides + [
+    $tenant = app(RegistrationService::class)->request(registration($overrides + [
         'industry' => $industry, 'email' => uniqid().'@shop.test', 'mobile' => '9'.random_int(100000000, 999999999),
     ]));
+
+    return acceptAsOwner($tenant, app(Lifecycle::class)->activate($tenant));
+}
+
+/** Opens the owner's link, as they would from the email, and chooses the password Secret123. */
+function acceptAsOwner(Tenant $tenant, Invitation $invitation): User
+{
+    $invitations = app(InvitationService::class);
+
+    return $invitations->accept(asTenant($tenant, fn () => $invitations->issue($invitation)), 'Secret123')[0];
 }
 
 /** A person in a business with one of its starting roles, or with exactly these permissions. */

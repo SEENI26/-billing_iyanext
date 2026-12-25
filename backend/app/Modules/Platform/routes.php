@@ -2,6 +2,9 @@
 
 use App\Modules\Platform\Http\AdminAuthController;
 use App\Modules\Platform\Http\BusinessController;
+use App\Modules\Platform\Http\BusinessSetupController;
+use App\Modules\Platform\Http\BusinessStatusController;
+use App\Modules\Platform\Http\BusinessUserController;
 use App\Modules\Platform\Http\CatalogueController;
 use App\Modules\Platform\Http\EnsureAdminReady;
 use App\Modules\Platform\Http\PlatformAuditController;
@@ -23,11 +26,32 @@ Route::prefix('platform')->name('platform.')->group(function () {
         Route::get('overview', [BusinessController::class, 'overview'])->name('overview');
         Route::get('businesses', [BusinessController::class, 'index'])->name('businesses.index');
         Route::get('businesses/{business}', [BusinessController::class, 'show'])->name('businesses.show');
-        Route::post('businesses/{business}/activate', [BusinessController::class, 'activate'])->name('businesses.activate');
-        Route::post('businesses/{business}/suspend', [BusinessController::class, 'suspend'])->name('businesses.suspend');
-        Route::post('businesses/{business}/extend-trial', [BusinessController::class, 'extendTrial'])->name('businesses.extend-trial');
-        Route::put('businesses/{business}/plan', [BusinessController::class, 'plan'])->name('businesses.plan');
-        Route::put('businesses/{business}/modules', [BusinessController::class, 'modules'])->name('businesses.modules');
+        Route::get('businesses/{business}/logo', [BusinessSetupController::class, 'logo'])->name('businesses.logo.show');
+
+        Route::get('business-options', [BusinessSetupController::class, 'options'])->name('businesses.options');
+        Route::post('businesses', [BusinessSetupController::class, 'store'])->name('businesses.store');
+        Route::put('businesses/{business}/profile', [BusinessSetupController::class, 'profile'])->name('businesses.profile');
+        Route::post('businesses/{business}/logo', [BusinessSetupController::class, 'saveLogo'])->name('businesses.logo.store');
+        Route::delete('businesses/{business}/logo', [BusinessSetupController::class, 'removeLogo'])->name('businesses.logo.destroy');
+        Route::put('businesses/{business}/industry', [BusinessSetupController::class, 'industry'])->name('businesses.industry');
+        Route::put('businesses/{business}/modules', [BusinessSetupController::class, 'modules'])->name('businesses.modules');
+        Route::put('businesses/{business}/owner', [BusinessSetupController::class, 'owner'])->name('businesses.owner');
+        Route::put('businesses/{business}/subscription', [BusinessSetupController::class, 'subscription'])->name('businesses.subscription');
+        Route::post('businesses/{business}/subscription/renew', [BusinessSetupController::class, 'renew'])->name('businesses.subscription.renew');
+
+        Route::post('businesses/{business}/submit', [BusinessStatusController::class, 'submit'])->name('businesses.submit');
+        Route::post('businesses/{business}/activate', [BusinessStatusController::class, 'activate'])->name('businesses.activate');
+        Route::post('businesses/{business}/suspend', [BusinessStatusController::class, 'suspend'])->name('businesses.suspend');
+        Route::post('businesses/{business}/archive', [BusinessStatusController::class, 'archive'])->name('businesses.archive');
+        Route::post('businesses/{business}/restore', [BusinessStatusController::class, 'restore'])->name('businesses.restore');
+
+        Route::get('businesses/{business}/users', [BusinessUserController::class, 'index'])->name('businesses.users.index');
+        Route::put('businesses/{business}/users/{user}', [BusinessUserController::class, 'update'])->name('businesses.users.update');
+        Route::delete('businesses/{business}/users/{user}/sessions', [BusinessUserController::class, 'endSessions'])->name('businesses.users.sessions.destroy');
+        Route::post('businesses/{business}/users/{user}/password-link', [BusinessUserController::class, 'passwordLink'])->name('businesses.users.password-link');
+        Route::post('businesses/{business}/invitations', [BusinessUserController::class, 'invite'])->name('businesses.invitations.store');
+        Route::post('businesses/{business}/invitations/{invitation}/resend', [BusinessUserController::class, 'resend'])->name('businesses.invitations.resend');
+        Route::delete('businesses/{business}/invitations/{invitation}', [BusinessUserController::class, 'revoke'])->name('businesses.invitations.destroy');
 
         Route::get('plans', [CatalogueController::class, 'plans'])->name('plans.index');
         Route::post('plans', [CatalogueController::class, 'savePlan'])->name('plans.store');

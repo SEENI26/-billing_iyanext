@@ -10,7 +10,6 @@ use App\Modules\IndustryConfig\Models\FieldDefinition;
 use App\Modules\IndustryConfig\Models\Industry;
 use App\Modules\IndustryConfig\Models\Module;
 use App\Modules\IndustryConfig\Models\Plan;
-use App\Modules\IndustryConfig\Models\TenantModule;
 use App\Modules\IndustryConfig\TenantConfigurator;
 use App\Modules\Platform\PlatformAudit;
 use App\Modules\Tenancy\Models\Tenant;
