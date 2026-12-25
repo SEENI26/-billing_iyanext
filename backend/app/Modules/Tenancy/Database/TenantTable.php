@@ -26,4 +26,18 @@ class TenantTable
 
         $cascade ? $foreign->cascadeOnDelete() : $foreign->restrictOnDelete();
     }
+
+    /** Names a person. MySQL refuses anyone who is not in the same business. */
+    public static function referencesMember(Blueprint $table, string $column, bool $nullable = false, bool $cascade = false): void
+    {
+        $table->unsignedBigInteger($column)->nullable($nullable);
+        self::linkToMember($table, $column, $cascade);
+    }
+
+    public static function linkToMember(Blueprint $table, string $column, bool $cascade = false): void
+    {
+        $foreign = $table->foreign(['tenant_id', $column], "{$table->getTable()}_{$column}_tenant_foreign")
+            ->references(['tenant_id', 'user_id'])->on('tenant_user_memberships');
+        $cascade ? $foreign->cascadeOnDelete() : $foreign->restrictOnDelete();
+    }
 }

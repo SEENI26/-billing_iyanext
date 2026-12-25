@@ -11,6 +11,8 @@ use App\Modules\IndustryConfig\EntityFields;
 use App\Modules\Stock\Models\StockBalance;
 use App\Modules\Stock\MovementKind;
 use App\Modules\Stock\StockService;
+use App\Modules\Subscription\Limit;
+use App\Modules\Subscription\LimitGuard;
 use App\Support\Decimal;
 use App\Support\InUse;
 use App\Support\Listing;
@@ -30,7 +32,7 @@ class ProductService
     /** Field key => [list, column]. The person types a name; the product keeps its id. */
     private const LISTS = ['category' => ['categories', 'category_id'], 'subcategory' => ['categories', 'subcategory_id'], 'brand' => ['brands', 'brand_id'], 'unit' => ['units', 'unit_id']];
 
-    public function __construct(private EntityFields $fields, private AttributeValidator $validator, private ProductLists $lists, private StockService $stock, private AuditLogger $audit) {}
+    public function __construct(private EntityFields $fields, private AttributeValidator $validator, private ProductLists $lists, private StockService $stock, private AuditLogger $audit, private LimitGuard $limits) {}
 
     /** The fields a form for this product has. */
     public function formFields(?Product $product, User $by): array
@@ -73,6 +75,9 @@ class ProductService
 
         try {
             return DB::transaction(function () use ($product, $values) {
+                if (! $product) {
+                    $this->limits->mustAllow(Limit::Products);
+                }
                 $product = $product ? Product::lockForUpdate()->findOrFail($product->id) : new Product;
                 $all = $this->fields->all('product');
                 $before = $product->exists ? $this->fields->values($all, $product) : [];
@@ -129,6 +134,7 @@ class ProductService
         $old = $product->image_path;
         $path = $png === null ? null : "tenants/{$product->tenant_id}/products/{$product->id}-".bin2hex(random_bytes(10)).'.png';
         if ($path) {
+            $this->limits->mustHaveSpace(strlen($png));
             Storage::disk('local')->put($path, $png);
         }
         $product->update(['image_path' => $path]);

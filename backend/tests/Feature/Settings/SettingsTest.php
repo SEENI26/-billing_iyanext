@@ -4,7 +4,6 @@ use App\Modules\Audit\Models\AuditLog;
 use App\Modules\IndustryConfig\AttributeValidator;
 use App\Modules\IndustryConfig\Models\FieldDefinition;
 use App\Modules\IndustryConfig\Models\State;
-use App\Modules\Tenancy\Models\Tenant;
 use Database\Seeders\CatalogueSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -13,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 beforeEach(function () {
     $this->seed(CatalogueSeeder::class);
     $this->owner = registerBusiness('medical');
-    $this->tenant = Tenant::find($this->owner->tenant_id);
+    $this->tenant = tenantOf($this->owner);
     $this->actingAs($this->owner);
     $this->config = fn () => $this->getJson('/api/v1/tenant/config')->assertOk()->json('data');
     $this->fieldKeys = fn () => array_column(($this->config)()['fields']['product'], 'key');

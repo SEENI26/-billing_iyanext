@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Identity\Http\BusinessChoiceController;
 use App\Modules\Identity\Http\LoginController;
 use App\Modules\Identity\Http\PasswordController;
 use App\Modules\Identity\Http\RegisterController;
@@ -16,6 +17,12 @@ Route::prefix('auth')->group(function () {
     Route::get('verify-email/{id}/{hash}', [VerifyEmailController::class, 'verify'])->middleware(['signed', 'throttle:6,1,verify'])->name('verification.verify');
     // Works for a suspended business too, so nobody is stuck signed in.
     Route::post('logout', [LoginController::class, 'logout'])->middleware('auth:web')->name('auth.logout');
+
+    // Before a business is chosen, so these know only the person.
+    Route::middleware('auth:web')->group(function () {
+        Route::get('businesses', [BusinessChoiceController::class, 'index'])->name('auth.businesses.index');
+        Route::post('businesses/select', [BusinessChoiceController::class, 'select'])->middleware('throttle:30,1,choose')->name('auth.businesses.select');
+    });
 
     Route::middleware('tenant')->group(function () {
         Route::get('me', [LoginController::class, 'me'])->name('auth.me');

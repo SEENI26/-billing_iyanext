@@ -1,9 +1,12 @@
 <?php
 
 use App\Modules\Access\Models\Role;
+use App\Modules\Identity\IdentityLookup;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\RegistrationService;
 use App\Modules\IndustryConfig\Models\State;
+use App\Modules\Subscription\Models\Subscription;
+use App\Modules\Subscription\SubscriptionService;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -19,11 +22,20 @@ function makeTenant(array $overrides = []): Tenant
     DB::table('plans')->insertOrIgnore(['id' => 1, 'key' => 'standard', 'name' => 'Standard', 'is_default' => true]);
     DB::table('industries')->insertOrIgnore(['id' => 1, 'key' => 'test-industry', 'name' => 'Test', 'name_ta' => 'சோதனை']);
 
-    return Tenant::create($overrides + [
+    $tenant = Tenant::create($overrides + [
         'business_name' => 'Test '.uniqid(), 'owner_name' => 'Owner', 'mobile' => '9876543210', 'email' => 'owner@example.test',
         'address' => '1 Main Road', 'state_id' => 33, 'district' => 'Madurai', 'pin_code' => '625001',
-        'industry_id' => 1, 'plan_id' => 1, 'gst_status' => 'unregistered', 'status' => 'trial',
+        'industry_id' => 1, 'gst_status' => 'unregistered', 'status' => 'active',
     ]);
+    subscribe($tenant, ['plan_id' => 1, 'starts_on' => '2020-01-01']);
+
+    return $tenant;
+}
+
+/** Changes the business's current subscription, or gives it its first. */
+function subscribe(Tenant $tenant, array $data): Subscription
+{
+    return app(SubscriptionService::class)->set($tenant, $data);
 }
 
 function asTenant(Tenant $tenant, Closure $callback): mixed
@@ -36,6 +48,12 @@ function makeUser(Tenant $tenant, array $overrides = []): User
     return asTenant($tenant, fn () => User::create($overrides + [
         'name' => 'Person', 'email' => uniqid().'@example.test', 'mobile' => '9'.random_int(100000000, 999999999), 'password' => 'Secret123',
     ]));
+}
+
+/** The business a person works in, for people who work in one. */
+function tenantOf(User $user): Tenant
+{
+    return app(IdentityLookup::class)->businessesOf($user)->sole();
 }
 
 /** The sign-up form, filled in. */
@@ -60,7 +78,7 @@ function registerBusiness(string $industry = 'stationery', array $overrides = []
 /** A person in a business with one of its starting roles, or with exactly these permissions. */
 function staffMember(User $owner, string|array $role): User
 {
-    $tenant = Tenant::find($owner->tenant_id);
+    $tenant = tenantOf($owner);
     $person = makeUser($tenant);
     asTenant($tenant, fn () => $person->roles()->attach(is_string($role)
         ? Role::where('key', $role)->value('id')

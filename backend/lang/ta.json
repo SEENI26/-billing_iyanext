@@ -6,7 +6,6 @@
   "Enter a 6-digit PIN code.": "6 இலக்க அஞ்சல் குறியீட்டை உள்ளிடவும்.",
   "Enter the GSTIN, or choose Unregistered.": "GSTIN உள்ளிடவும், அல்லது பதிவு செய்யப்படாதது என்பதைத் தேர்ந்தெடுக்கவும்.",
   "If that email is registered, a reset link is on its way.": "அந்த மின்னஞ்சல் பதிவாகியிருந்தால், மீட்டமைப்பு இணைப்பு அனுப்பப்படும்.",
-  "Keep an email or a mobile number to sign in with.": "உள்நுழைய மின்னஞ்சல் அல்லது மொபைல் எண் ஒன்று தேவை.",
   "Move the people in this role to another role first.": "இந்தப் பொறுப்பில் உள்ளவர்களை முதலில் வேறு பொறுப்புக்கு மாற்றவும்.",
   "Please choose a new password to continue.": "தொடர புதிய கடவுச்சொல்லைத் தேர்ந்தெடுக்கவும்.",
   "Someone already signs in with this.": "இதைப் பயன்படுத்தி ஏற்கனவே ஒருவர் உள்நுழைகிறார்.",
@@ -63,5 +62,17 @@
   "This file is already being imported.": "இந்தக் கோப்பு ஏற்கனவே இறக்குமதி செய்யப்படுகிறது.",
   "This file is not ready to import.": "இந்தக் கோப்பு இறக்குமதிக்கு இன்னும் தயாராக இல்லை.",
   "Problem": "பிரச்சனை",
-  "The PDF could not be made. Please try again, or print from the browser.": "PDF-ஐ உருவாக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும், அல்லது உலாவியிலிருந்து அச்சிடவும்."
+  "The PDF could not be made. Please try again, or print from the browser.": "PDF-ஐ உருவாக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும், அல்லது உலாவியிலிருந்து அச்சிடவும்.",
+  "Use 4 to 32 small letters, numbers, dots, dashes or underscores, starting with a letter.": "சிறிய ஆங்கில எழுத்தில் தொடங்கி, 4 முதல் 32 எழுத்துகள், எண்கள், புள்ளி, - அல்லது _ பயன்படுத்தவும்.",
+  "Keep an email, a mobile number or a login ID to sign in with.": "உள்நுழைய மின்னஞ்சல், மொபைல் எண் அல்லது உள்நுழைவு ஐடி ஒன்று தேவை.",
+  "This person also works in another business, so only they can change their name and sign-in details.": "இவர் வேறொரு வணிகத்திலும் பணிபுரிகிறார். எனவே பெயரையும் உள்நுழைவு விவரங்களையும் அவர் மட்டுமே மாற்ற முடியும்.",
+  "Your plan allows :limit MB of files.": "உங்கள் திட்டத்தில் :limit MB வரை கோப்புகளை வைக்கலாம்.",
+  "Your plan allows :limit products.": "உங்கள் திட்டத்தில் :limit பொருட்கள் வரை சேர்க்கலாம்.",
+  "Your plan allows :limit customers.": "உங்கள் திட்டத்தில் :limit வாடிக்கையாளர்கள் வரை சேர்க்கலாம்.",
+  "This business is not active yet. We will email you when it is ready.": "இந்த வணிகம் இன்னும் செயல்படுத்தப்படவில்லை. தயாரானதும் மின்னஞ்சல் அனுப்புவோம்.",
+  "This business account is closed. Please contact support.": "இந்த வணிகக் கணக்கு மூடப்பட்டுள்ளது. உதவிக்குத் தொடர்பு கொள்ளவும்.",
+  "Your subscription has ended. Your data is safe. Please contact us to renew it.": "உங்கள் சந்தா முடிந்தது. உங்கள் தரவு பாதுகாப்பாக உள்ளது. புதுப்பிக்க எங்களைத் தொடர்பு கொள்ளவும்.",
+  "Your subscription starts on :date.": "உங்கள் சந்தா :date அன்று தொடங்கும்.",
+  "This business has no subscription yet. Please contact support.": "இந்த வணிகத்திற்கு இன்னும் சந்தா இல்லை. உதவிக்குத் தொடர்பு கொள்ளவும்.",
+  "Choose the business you want to work in.": "நீங்கள் பணிபுரிய விரும்பும் வணிகத்தைத் தேர்ந்தெடுக்கவும்."
 }

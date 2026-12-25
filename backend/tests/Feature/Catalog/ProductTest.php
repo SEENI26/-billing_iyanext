@@ -3,7 +3,6 @@
 use App\Modules\Audit\Models\AuditLog;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Parties\PartyService;
-use App\Modules\Tenancy\Models\Tenant;
 use Database\Seeders\CatalogueSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -12,7 +11,7 @@ beforeEach(function () {
     $this->seed(CatalogueSeeder::class);
     $this->start = function (string $industry) {
         $this->owner = registerBusiness($industry);
-        $this->tenant = Tenant::find($this->owner->tenant_id);
+        $this->tenant = tenantOf($this->owner);
         $this->switchTo($this->owner);
     };
     $this->add = fn (array $values) => $this->postJson('/api/v1/products', $values + ['name' => 'Thing', 'unit' => 'Nos', 'selling_price' => '10']);

@@ -7,6 +7,7 @@ use App\Modules\IndustryConfig\Models\TenantCustomField;
 use App\Modules\IndustryConfig\Models\TenantFieldOverride;
 use App\Modules\IndustryConfig\Models\TenantModule;
 use App\Modules\IndustryConfig\Models\TenantSetting;
+use App\Modules\Subscription\Models\Subscription;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Cache;
@@ -28,7 +29,8 @@ class ConfigResolver
     private function modules(Tenant $tenant): array
     {
         $chosen = TenantModule::where('enabled', true)->pluck('module_id')->all();
-        $plan = $this->catalogue->planModules($tenant->plan_id);
+        $planId = Subscription::where('is_current', true)->value('plan_id');
+        $plan = $planId ? $this->catalogue->planModules($planId) : null;
 
         $on = array_filter($this->catalogue->modules(), fn ($m) => $m['is_active']
             && ($m['is_core'] || (in_array($m['id'], $chosen) && ($plan === null || in_array($m['key'], $plan, true))))

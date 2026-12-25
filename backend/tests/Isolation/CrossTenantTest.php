@@ -9,7 +9,6 @@ use App\Modules\IndustryConfig\Models\TenantCustomField;
 use App\Modules\IndustryConfig\Models\TenantSetting;
 use App\Modules\Parties\PartyService;
 use App\Modules\Stock\Models\StockAdjustment;
-use App\Modules\Tenancy\Models\Tenant;
 use Database\Seeders\CatalogueSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -24,7 +23,7 @@ beforeEach(function () {
     Storage::fake('local');
     $this->a = registerBusiness('medical');
     $owner = registerBusiness('medical', ['business_name' => MARK, 'owner_name' => MARK, 'address' => MARK]);
-    $tenant = Tenant::find($owner->tenant_id);
+    $tenant = tenantOf($owner);
     $tenant->update(['logo_path' => 'tenants/'.$tenant->id.'/logo.png']);
     Storage::disk('local')->put($tenant->logo_path, MARK);
     Session::create(['id' => MARK, 'user_id' => $owner->id, 'payload' => '', 'last_activity' => time()]);

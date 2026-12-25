@@ -50,7 +50,8 @@ it('answers a product search within 200 ms with 20,000 products in each of two b
     $this->seed();
     $owners = [registerBusiness('bike_spares'), registerBusiness('bike_spares')];
     foreach ($owners as $owner) {
-        asTenant($owner->tenant, fn () => fillShop($owner->tenant_id));
+        $tenant = tenantOf($owner);
+        asTenant($tenant, fn () => fillShop($tenant->id));
     }
     $this->switchTo($owners[0]);
 
