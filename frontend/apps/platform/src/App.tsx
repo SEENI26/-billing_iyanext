@@ -86,10 +86,10 @@ export function App() {
   )
 }
 
-/** The bill book, closed: blue original over its pink and yellow copies. */
+/** The IYANEXT eagle, with the console named beside it. */
 export const Brand = () => (
-  <p className="flex min-h-14 items-center gap-3 py-3 text-lg font-bold leading-none [font-stretch:80%] lg:min-h-18">
-    <svg aria-hidden viewBox="0 0 32 32" className="size-7 shrink-0"><path fill="#f7e38b" d="M10 8h19v22H10z" /><path fill="#f5c3d2" d="M7 5h19v22H7z" /><path fill="#26399a" d="M3 2h20v22H3z" /><path fill="#fff" d="M7 7h12v2H7zm0 5h12v2H7zm6 5h6v2h-6z" /></svg>
+  <p className="flex min-h-14 items-center gap-2.5 py-3 text-lg font-bold leading-none [font-stretch:80%] lg:min-h-18">
+    <img src="/brand/eagle.svg" alt="" width={34} height={34} className="shrink-0" />
     <span>Iyanext <span className="font-medium text-white/70">console</span></span>
   </p>
 )
