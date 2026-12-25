@@ -1,0 +1,98 @@
+import { Button, Dialog, Field, Notice, PageTitle, Panel, Switch, Tag } from '@iyanext/ui'
+import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useNavigate, useParams } from 'react-router'
+import { api, problemOf, read, useAct } from '../api'
+import { Loaded, type Status, StatusTag, When } from './parts'
+
+interface Detail {
+  id: number; public_code: string; business_name: string; owner_name: string; mobile: string; email: string; address: string; district: string; pin_code: string; state: string
+  status: Status; trial_ends_at: string | null; created_at: string; gst_status: string; gstin: string | null; plan_id: number; suspended_at: string | null; suspension_reason: string | null; support_access_enabled: boolean
+  industry: { id: number; name: string }; plan: { id: number; name: string; user_limit: number | null }; users_count: number
+  modules: { key: string; name: string; group: string; is_core: boolean; is_active: boolean; chosen: boolean; offered: boolean; working: boolean }[]
+}
+type Asking = 'suspend' | 'trial' | 'plan' | 'support'
+
+export function Business() {
+  const { id } = useParams()
+  const business = useQuery({ queryKey: ['business', id], queryFn: () => read<Detail>(`/businesses/${id}`) })
+  return <Loaded query={business}>{(b) => <View b={b} />}</Loaded>
+}
+
+function View({ b }: { b: Detail }) {
+  const [asking, setAsking] = useState<Asking | null>(null)
+  const activate = useAct(() => api.post(`/businesses/${b.id}/activate`), 'Business activated')
+  const module = useAct(({ key, enabled }: { key: string; enabled: boolean }) => api.put(`/businesses/${b.id}/modules/${key}`, { enabled }), 'Module changed')
+  const rows: [string, React.ReactNode][] = [
+    ['Owner', b.owner_name], ['Mobile', b.mobile], ['Email', b.email], ['Address', `${b.address}, ${b.district}, ${b.state} ${b.pin_code}`], ['Industry', b.industry.name],
+    ['GST', b.gstin ?? 'Not registered'], ['Plan', b.plan.name], ['Users', `${b.users_count}${b.plan.user_limit ? ` of ${b.plan.user_limit}` : ''}`], ['Joined', <When key="j" at={b.created_at} />], ['Business code', b.public_code],
+  ]
+  return (
+    <>
+      <PageTitle action={<StatusTag status={b.status} />}>{b.business_name}</PageTitle>
+      <div className="space-y-6">
+        {b.status === 'suspended' && <Notice tone="bad">Suspended {b.suspended_at && <>on <When at={b.suspended_at} /></>}: {b.suspension_reason}</Notice>}
+        {b.status === 'trial' && b.trial_ends_at && <Notice>The trial runs until <When at={b.trial_ends_at} />.</Notice>}
+        {activate.error && <Notice tone="bad">{problemOf(activate.error)}</Notice>}
+        <div className="flex flex-wrap gap-3">
+          {b.status !== 'active' && <Button busy={activate.isPending} onClick={() => activate.mutate()}>Activate</Button>}
+          <Button look="plain" onClick={() => setAsking('plan')}>Change plan</Button>
+          <Button look="plain" onClick={() => setAsking('trial')}>Extend trial</Button>
+          <Button look="plain" disabled={!b.support_access_enabled} onClick={() => setAsking('support')}>Open for support</Button>
+          {b.status !== 'suspended' && <Button look="danger" onClick={() => setAsking('suspend')}>Suspend</Button>}
+        </div>
+        {!b.support_access_enabled && <p className="text-soft">The owner has not allowed support access.</p>}
+        <Panel><dl className="grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">{rows.map(([k, v]) => <div key={k}><dt className="text-soft">{k}</dt><dd className="figures break-words">{v}</dd></div>)}</dl></Panel>
+        <section>
+          <h2 className="mb-2 text-xl">Modules</h2>
+          {module.error && <div className="mb-3"><Notice tone="bad">{problemOf(module.error)}</Notice></div>}
+          <ul className="grid gap-x-8 rounded-control bg-white p-4 sm:grid-cols-2 sm:px-6">
+            {b.modules.filter((m) => !m.is_core).map((m) => (
+              <li key={m.key} className="flex items-center justify-between gap-3 border-b border-rule py-1"><span>{m.name} {m.chosen && !m.working && <Tag tone="warn">Not available on this plan or GST status</Tag>}</span>
+                <Switch hideLabel label={m.name} checked={m.chosen} disabled={module.isPending} onChange={(enabled) => module.mutate({ key: m.key, enabled })} /></li>
+            ))}
+          </ul>
+        </section>
+      </div>
+      <Ask b={b} asking={asking} onClose={() => setAsking(null)} />
+    </>
+  )
+}
+
+const TITLES: Record<Asking, string> = { suspend: 'Suspend this business', trial: 'Extend the trial', plan: 'Change the plan', support: 'Open for support' }
+
+function Ask({ b, asking, onClose }: { b: Detail; asking: Asking | null; onClose: () => void }) {
+  return <Dialog open={asking !== null} onClose={onClose} title={asking ? TITLES[asking] : ''}>{asking && <AskForm key={asking} b={b} asking={asking} onClose={onClose} />}</Dialog>
+}
+
+function AskForm({ b, asking, onClose }: { b: Detail; asking: Asking; onClose: () => void }) {
+  const go = useNavigate()
+  const [value, setValue] = useState(asking === 'plan' ? String(b.plan_id) : '')
+  const [missing, setMissing] = useState<string>()
+  const plans = useQuery({ queryKey: ['plans'], queryFn: () => read<{ id: number; name: string; is_active: boolean }[]>('/plans'), enabled: asking === 'plan' })
+  const act = useAct(async () => {
+    if (asking === 'suspend') return api.post(`/businesses/${b.id}/suspend`, { reason: value })
+    if (asking === 'trial') return api.post(`/businesses/${b.id}/extend-trial`, { until: value })
+    if (asking === 'plan') return api.put(`/businesses/${b.id}/plan`, { plan_id: Number(value) })
+    const { data } = await api.post('/support-sessions', { business_id: b.id, reason: value })
+    void go(`/support/${data.data.id}`)
+  }, { suspend: 'Business suspended', trial: 'Trial extended', plan: 'Plan changed', support: 'Support session opened' }[asking], onClose)
+
+  const submit = () => {
+    const least = asking === 'suspend' ? 5 : asking === 'support' ? 10 : 1
+    if (value.trim().length < least) return setMissing(asking === 'trial' ? 'Choose a date' : `Write a reason of at least ${least} characters`)
+    setMissing(undefined)
+    act.mutate()
+  }
+  return (
+    <form noValidate className="space-y-4" onSubmit={(e) => { e.preventDefault(); submit() }}>
+      {act.error && <Notice tone="bad">{problemOf(act.error)}</Notice>}
+      {asking === 'suspend' && <p>Everyone in {b.business_name} is shut out at once. Nothing is deleted, and you can activate it again.</p>}
+      {asking === 'support' && <p>You can look, not change, for 60 minutes. The owner sees your reason in their activity.</p>}
+      {(asking === 'suspend' || asking === 'support') && <Field label="Reason" error={missing}>{(p) => <textarea {...p} rows={3} maxLength={500} className="control" value={value} onChange={(e) => setValue(e.target.value)} />}</Field>}
+      {asking === 'trial' && <Field label="Trial runs until" error={missing}>{(p) => <input {...p} type="date" className="control" value={value} onChange={(e) => setValue(e.target.value)} />}</Field>}
+      {asking === 'plan' && <Field label="Plan">{(p) => <select {...p} className="control" value={value} onChange={(e) => setValue(e.target.value)}>{plans.data?.filter((x) => x.is_active || x.id === b.plan_id).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>}</Field>}
+      <Button type="submit" look={asking === 'suspend' ? 'danger' : 'primary'} busy={act.isPending}>{{ suspend: 'Suspend', trial: 'Extend trial', plan: 'Change plan', support: 'Open for support' }[asking]}</Button>
+    </form>
+  )
+}

@@ -1,0 +1,114 @@
+import { ApiError, type EffectiveConfig } from '@iyanext/ui'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
+import { beforeEach, expect, it, vi } from 'vitest'
+import { api } from './api'
+import { App } from './App'
+import { type Me, queryClient } from './session'
+
+const me: Me = { id: 1, name: 'Meena', email: 'meena@example.test', mobile: null, language: 'en', must_change_password: false, email_verified: true }
+const column = { key: 'product', label: 'Product', label_ta: 'பொருள்', is_numeric: false }
+const config: EffectiveConfig = {
+  version: '1.1', modules: [], capabilities: [], widgets: [], permissions: ['settings.view', 'settings.edit'],
+  menu: [
+    { screen: 'settings.fields', label: 'Fields', label_ta: 'புலங்கள்', group: 'settings', icon: 'list' },
+    { screen: 'not_built_yet', label: 'Not built yet', label_ta: '-', group: 'sell', icon: 'cart' },
+  ],
+  fields: { product: [], customer: [], supplier: [], document: [], document_line: [] },
+  document_columns: { invoice: [column] }, document_types: [{ key: 'invoice', label: 'Invoice', label_ta: 'பில்' }],
+  business: { name: 'Meena Stores', status: 'active', trial_ends_at: null, has_logo: false },
+}
+const signedOut = new ApiError('Sign in first', 401, 'unauthenticated', {})
+
+type Answer = unknown | (() => unknown)
+let answers: Record<string, Answer>
+beforeEach(() => {
+  queryClient.clear()
+  window.scrollTo = vi.fn() as never
+  answers = { '/auth/me': me, '/tenant/config': config, '/settings/modules': [], '/settings/fields': [] }
+  vi.spyOn(api, 'get').mockImplementation(async (path: string) => {
+    const answer = typeof answers[path] === 'function' ? (answers[path] as () => unknown)() : answers[path]
+    if (answer instanceof ApiError) throw answer
+    return { data: { data: answer } }
+  })
+})
+const open = (path = '/') => render(<QueryClientProvider client={queryClient}><MemoryRouter initialEntries={[path]}><App /></MemoryRouter></QueryClientProvider>)
+
+it('leaves out of the menu what has no screen yet', async () => {
+  open()
+  const menu = (await screen.findAllByRole('navigation'))[0]!
+  expect(within(menu).getByRole('link', { name: 'Fields' })).toBeInTheDocument()
+  expect(screen.queryByText('Not built yet')).toBeNull()
+})
+
+it('will not open a screen the server did not offer', async () => {
+  open('/settings/users')
+  expect(await screen.findByRole('heading', { name: 'Your setup' })).toBeVisible()
+})
+
+it('explains a suspended business', async () => {
+  answers['/auth/me'] = new ApiError('This business is suspended.', 403, 'tenant_suspended', {})
+  open()
+  expect(await screen.findByRole('alert')).toHaveTextContent('This business is suspended.')
+  expect(screen.getByRole('button', { name: 'Sign out' })).toBeEnabled()
+})
+
+it('shows the notice when a business is suspended while in use', async () => {
+  open()
+  await screen.findByRole('heading', { name: 'Your setup' })
+  const suspended = new ApiError('This business is suspended.', 403, 'tenant_suspended', {})
+  answers['/auth/me'] = answers['/settings/fields'] = suspended
+  await userEvent.click(screen.getByRole('link', { name: 'Fields' }))
+  expect(await screen.findByText('This account cannot be opened now')).toBeVisible()
+})
+
+it('sends a signed-out visitor to sign in, and a new member of staff to choose a password', async () => {
+  answers['/auth/me'] = signedOut
+  const view = open('/settings/fields')
+  expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeVisible()
+  view.unmount()
+
+  queryClient.clear()
+  answers['/auth/me'] = { ...me, must_change_password: true }
+  open()
+  expect(await screen.findByRole('heading', { name: 'Choose a new password' })).toBeVisible()
+})
+
+it('asks for a GSTIN only from a GST-registered business, and keeps the state in step with it', async () => {
+  answers = {
+    '/auth/me': signedOut, '/states': [{ id: 7, gst_code: '33', name: 'Tamil Nadu', name_ta: 'தமிழ்நாடு' }],
+    '/industries': [{ key: 'any', name: 'Any shop', name_ta: '-', summary: 'Sells things', summary_ta: '-', icon: 'store', modules: [], columns: [column, { key: 'batch', label: 'Batch', label_ta: '-', is_numeric: false }] }],
+  }
+  const post = vi.spyOn(api, 'post').mockRejectedValue(new ApiError('Check', 422, 'validation_failed', { email: ['Already registered'] }))
+  open('/register')
+  await userEvent.click(await screen.findByRole('button', { name: 'Continue' }))
+  expect(await screen.findAllByText('Fill this in')).not.toHaveLength(0)
+
+  for (const [label, value] of [['Business name', 'Meena Stores'], ["Owner's name", 'Meena'], ['Mobile number', '98765 43210'], ['Email', 'm@example.test'], ['Password', 'secret123'], ['Repeat the password', 'secret123']] as const) {
+    await userEvent.type(screen.getByLabelText(label), value)
+  }
+  await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
+  expect(await screen.findByText('What kind of business is it?')).toBeVisible()
+  expect(screen.queryByRole('columnheader', { name: 'Batch' })).toBeNull()
+  await userEvent.click(screen.getByRole('radio', { name: 'Any shop' }))
+  expect(screen.getByRole('columnheader', { name: 'Batch' })).toBeVisible()
+
+  await userEvent.type(screen.getByLabelText('Address'), '1 Main Road')
+  await userEvent.type(screen.getByLabelText('District'), 'Madurai')
+  await userEvent.type(screen.getByLabelText('PIN code'), '625001')
+  await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
+  expect(await screen.findByText('Enter the 15 character GSTIN from your certificate')).toBeVisible()
+  await userEvent.type(screen.getByLabelText('GSTIN'), '33')
+  await waitFor(() => expect(screen.getByLabelText('State')).toHaveValue('7'))
+
+  await userEvent.click(screen.getByRole('radio', { name: 'Not registered' }))
+  expect(screen.queryByLabelText('GSTIN')).toBeNull()
+  await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Create my business' }))
+
+  // The server's complaint is about step 1, so that is where the person lands.
+  expect(await screen.findByText('Already registered')).toBeVisible()
+  expect(post).toHaveBeenCalledWith('/register', expect.objectContaining({ industry: 'any', state_id: 7, gst_status: 'unregistered', invoice_start: 1, prices_include_tax: false }))
+})
