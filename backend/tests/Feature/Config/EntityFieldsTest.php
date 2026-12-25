@@ -51,8 +51,3 @@ it('offers every state, by GST code, on customers and suppliers', function () {
         }
     });
 });
-
-it('does not tell the screens about a field that does nothing yet', function () {
-    $this->actingAs(registerBusiness('grocery'));
-    expect(array_column($this->getJson('/api/v1/tenant/config')->json('data.fields.customer'), 'key'))->toContain('mobile')->not->toContain('credit_limit');
-});

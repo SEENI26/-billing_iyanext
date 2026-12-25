@@ -28,6 +28,12 @@ enum DocumentType: string
         };
     }
 
+    /** Its name in the reader's language. */
+    public function label(): string
+    {
+        return $this->labels()[app()->getLocale() === 'ta' ? 1 : 0];
+    }
+
     public function prefix(): string
     {
         return match ($this) {

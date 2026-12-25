@@ -43,7 +43,7 @@ final readonly class EffectiveConfig
             'modules' => $this->modules,
             'capabilities' => $this->capabilities,
             'menu' => array_values(array_filter($this->menu, $allowed)),
-            'fields' => array_map(fn ($fields) => array_values(array_filter($fields, fn ($f) => $allowed($f) && ! EntityFields::waits($f))), $this->fields),
+            'fields' => array_map(fn ($fields) => array_values(array_filter($fields, $allowed)), $this->fields),
             'document_columns' => array_map(fn ($keys) => array_map(fn ($k) => $columns[$k], $keys), $this->documentColumns),
             'document_types' => array_map(fn (DocumentType $t) => ['key' => $t->value, 'label' => $t->labels()[0], 'label_ta' => $t->labels()[1]], DocumentType::cases()),
             'widgets' => array_values(array_filter($this->widgets, $allowed)),

@@ -9,6 +9,7 @@
         "php": "^8.4",
         "ext-bcmath": "*",
         "ext-gd": "*",
+        "ext-intl": "*",
         "laravel/framework": "^13.17",
         "laravel/sanctum": "^4.5",
         "laravel/tinker": "^3.0",

@@ -22,7 +22,7 @@ it('keeps a customer with the industry\'s own fields and the owner\'s', function
 
     $id = ($this->add)(['name' => 'Kavitha', 'price_tier' => 'wholesale', $key => 'St. Mary\'s', 'flavour' => 'not ours'])->assertCreated()->json('data.id');
     $values = $this->getJson("/api/v1/customers/$id")->assertOk()->assertJsonPath('data.is_active', true)->json('data.values');
-    expect($values)->toMatchArray(['name' => 'Kavitha', 'price_tier' => 'wholesale', $key => 'St. Mary\'s', 'mobile' => null])->not->toHaveKey('flavour')->not->toHaveKey('credit_limit');
+    expect($values)->toMatchArray(['name' => 'Kavitha', 'price_tier' => 'wholesale', $key => 'St. Mary\'s', 'mobile' => null])->not->toHaveKey('flavour');
 });
 
 it('leaves out of a change what was not sent, and clears what was sent blank', function () {

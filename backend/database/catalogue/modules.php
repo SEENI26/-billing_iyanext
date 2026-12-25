@@ -86,7 +86,7 @@ return [
     ],
     'sales' => [
         'name' => ['Sales & Billing', 'விற்பனை & பில்லிங்'], 'about' => ['Invoices, quotations, challans and returns.', 'இன்வாய்ஸ், விலைப்புள்ளி, சலான் மற்றும் திருப்பல்கள்.'], 'group' => 'core', 'core' => true, 'needs' => ['products', 'customers'], 'permissions' => $crud,
-        'special' => ['approve_discount' => ['Approve extra discount', 'கூடுதல் தள்ளுபடியை அனுமதிக்க'], 'cancel' => ['Cancel invoices', 'இன்வாய்ஸை ரத்து செய்ய']],
+        'special' => ['approve_discount' => ['Approve extra discount', 'கூடுதல் தள்ளுபடியை அனுமதிக்க'], 'approve_credit' => ['Approve sales over the credit limit', 'கடன் வரம்பை மீறும் விற்பனைக்கு ஒப்புதல்'], 'cancel' => ['Cancel invoices', 'இன்வாய்ஸை ரத்து செய்ய']],
         'menu' => ['sales' => ['Sales & Billing', 'விற்பனை & பில்லிங்', 'sell', 'receipt', 'sales.view']],
         'widgets' => ['today_sales' => ["Today's sales", 'இன்றைய விற்பனை', 'sales.view'], 'month_sales' => ['Monthly sales', 'மாத விற்பனை', 'sales.view'], 'recent_invoices' => ['Recent invoices', 'சமீபத்திய இன்வாய்ஸ்கள்', 'sales.view']],
         'columns' => ['product' => ['Product', 'பொருள்'], 'brand' => ['Brand', 'பிராண்ட்'], 'hsn' => ['HSN', 'HSN'], 'quantity' => ['Quantity', 'அளவு', true], 'mrp' => ['MRP', 'MRP', true], 'rate' => ['Rate', 'விலை', true], 'discount' => ['Discount', 'தள்ளுபடி', true], 'gst' => ['GST', 'GST', true], 'amount' => ['Amount', 'தொகை', true]],

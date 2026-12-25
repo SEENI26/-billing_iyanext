@@ -14,6 +14,6 @@ class State extends Model
 
     protected function casts(): array
     {
-        return ['is_union_territory' => 'boolean'];
+        return ['is_union_territory' => 'boolean', 'uses_utgst' => 'boolean'];
     }
 }

@@ -27,7 +27,7 @@ class CatalogueSeeder extends Seeder
                 Capability::updateOrCreate(['key' => $key], ['description' => $description]);
             }
             foreach (require database_path('catalogue/states.php') as $code => $state) {
-                State::updateOrCreate(['gst_code' => $code], ['name' => $state[0], 'name_ta' => $state[1], 'is_union_territory' => $state[2] ?? false]);
+                State::updateOrCreate(['gst_code' => $code], ['name' => $state[0], 'name_ta' => $state[1], 'is_union_territory' => $state[2] ?? false, 'uses_utgst' => $state[3] ?? false]);
             }
             Plan::firstOrCreate(['key' => 'standard'], ['name' => 'Standard', 'is_default' => true]);
 

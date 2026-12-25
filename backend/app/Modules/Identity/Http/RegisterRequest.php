@@ -2,9 +2,12 @@
 
 namespace App\Modules\Identity\Http;
 
+use App\Modules\Documents\NumberFormat;
 use App\Modules\Identity\IdentityLookup;
+use App\Modules\Identity\InvoiceDefaults;
 use App\Modules\Identity\Support\Gstin;
 use App\Modules\Identity\Support\IndianMobile;
+use App\Modules\IndustryConfig\DocumentType;
 use App\Modules\IndustryConfig\Models\State;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -44,7 +47,7 @@ class RegisterRequest extends FormRequest
             'invoice_prefix' => ['sometimes', 'string', 'max:10', 'regex:/^[A-Za-z0-9\/\-]*$/'],
             'invoice_start' => ['sometimes', 'integer', 'between:1,99999999'],
             'reset_numbers_yearly' => ['sometimes', 'boolean'],
-            'paper' => ['sometimes', Rule::in(['a4', 'thermal_80', 'thermal_58'])],
+            'paper' => ['sometimes', Rule::in(['a4', 'a5', 'thermal_80', 'thermal_58'])],
             'prices_include_tax' => ['sometimes', 'boolean'],
         ];
     }
@@ -74,7 +77,21 @@ class RegisterRequest extends FormRequest
             if ($this->input('gstin') && ! $failed->has('gstin') && ! $failed->has('state_id')) {
                 self::checkGstin($validator, $this->input('gstin'), (int) $this->input('state_id'));
             }
+            if ($failed->isEmpty()) {
+                $this->checkFirstNumber($validator);
+            }
         }];
+    }
+
+    private function checkFirstNumber(Validator $validator): void
+    {
+        $all = InvoiceDefaults::series($this->only(['invoice_prefix', 'invoice_start', 'reset_numbers_yearly']));
+        $same = array_filter($all, fn ($s) => mb_strtolower((string) $s['prefix']) === mb_strtolower((string) $all['tax_invoice']['prefix']));
+        if (count($same) > 1) {
+            $validator->errors()->add('invoice_prefix', __(':document already uses this prefix.', ['document' => DocumentType::from(array_key_last($same))->label()]));
+        } elseif (! NumberFormat::fits($all['tax_invoice'], (int) $this->input('financial_year_start_month'))) {
+            $validator->errors()->add('invoice_prefix', NumberFormat::tooLong());
+        }
     }
 
     public static function checkGstin(Validator $validator, string $gstin, int $stateId): void

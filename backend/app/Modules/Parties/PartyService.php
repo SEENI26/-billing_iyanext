@@ -38,6 +38,7 @@ class PartyService
         $values = $this->validator->validate($entity, $input, $this->fields->for($entity, $by), [
             'name' => ['max:200'],
             'mobile' => ['regex:/^[6-9]\d{9}$/'],
+            'credit_limit' => ['decimal:0,2'],
             'gstin' => [fn ($key, $value, $fail) => Gstin::isValid($value) ?: $fail(__('This GSTIN is not valid. Please check each character.'))],
         ], ['mobile.regex' => __('Enter a 10-digit Indian mobile number.'), 'pin_code.regex' => __('Enter a 6-digit PIN code.')]);
 
