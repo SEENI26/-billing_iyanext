@@ -1,3 +1,4 @@
+import { parts, written } from './decimal'
 import type { Language } from './types'
 
 type Exact = Intl.StringNumericLiteral
@@ -10,20 +11,10 @@ export const money = (value: string | null | undefined, language: Language): str
 export const quantity = (value: string | null | undefined, unit?: string | null): string =>
   value == null || value === '' ? '' : `${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 4 }).format(value as Exact)}${unit ? ` ${unit}` : ''}`
 
-const DIGITS = 3
-const thousandths = (text: string): bigint | null => {
-  const m = /^(-?)(\d+)(?:\.(\d{1,3}))?$/.exec(text.trim())
-  return m ? BigInt(`${m[1]}${m[2]}${(m[3] ?? '').padEnd(DIGITS, '0')}`) : null
-}
-
 /** a − b for quantities, exactly; null if either is not a quantity yet. */
 export function difference(a: string, b: string): string | null {
-  const [x, y] = [thousandths(a), thousandths(b)]
-  if (x === null || y === null) return null
-  const result = x - y
-  const digits = String(result < 0n ? -result : result).padStart(DIGITS + 1, '0')
-  const rest = digits.slice(-DIGITS).replace(/0+$/, '')
-  return `${result < 0n ? '-' : ''}${digits.slice(0, -DIGITS)}${rest && `.${rest}`}`
+  const [x, y] = [parts(a, 3), parts(b, 3)]
+  return x === null || y === null ? null : written(x - y, 3).replace(/\.?0+$/, '')
 }
 
 export const negated = (value: string): string => difference('0', value) ?? value
