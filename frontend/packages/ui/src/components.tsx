@@ -125,7 +125,7 @@ export function Avatar({ name, className = 'size-10' }: { name: string; classNam
 /** One figure and what it means. With `to`, the whole card leads there. */
 export function Stat({ icon, tone, label, value, to }: { icon: string; tone?: keyof typeof washes; label: string; value: ReactNode; to?: string }) {
   const inside = <><Chip icon={icon} {...(tone ? { tone } : {})} /><span className="min-w-0"><span className="block text-soft">{label}</span><span className="figures block break-words text-2xl font-semibold leading-tight text-heading">{value}</span></span></>
-  const look = 'card flex items-center gap-3.5 p-4'
+  const look = 'card flex items-center gap-3.5 p-4 max-sm:gap-2.5 max-sm:p-3'
   return to ? <Link to={to} className={`${look} transition hover:-translate-y-0.5 hover:border-carbon/50 hover:shadow-lift`}>{inside}</Link> : <div className={look}>{inside}</div>
 }
 

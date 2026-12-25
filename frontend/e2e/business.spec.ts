@@ -121,7 +121,7 @@ test('registering and working in Tamil on a phone, with no English left over', a
   for (const key of ['home', 'users_and_roles', 'activity', 'business', 'modules', 'fields', 'invoice'] as const) {
     if (key === 'home' || !page.url().includes('/settings/')) {
       await page.getByRole('button', { name: t.menu }).click()
-      await page.getByRole('link', { name: key === 'home' ? t.home : t.group_settings, exact: true }).click()
+      await page.getByRole('navigation', { name: t.menu }).getByRole('link', { name: key === 'home' ? t.home : t.group_settings, exact: true }).click()
     }
     // On a phone the settings pages stand in a strip above each other.
     if (key !== 'home') await page.getByRole('navigation', { name: t.group_settings }).getByRole('link', { name: t[key], exact: true }).click()

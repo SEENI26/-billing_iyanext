@@ -17,7 +17,7 @@ it('shows the list fields, written for people, and a link to each record', () =>
   expect(row).toHaveTextContent('₹1,250.00')
   expect(row).toHaveTextContent('Low')
   expect(screen.queryByText('hidden')).toBeNull()
-  expect(screen.getAllByRole('columnheader').map((c) => c.textContent)).toEqual(['name', 'size', 'price', 'Stock'])
+  expect(screen.getAllByRole('columnheader').map((c) => c.textContent)).toEqual(['name', 'Stock', 'size', 'price'])
 })
 
 it('puts a picture beside the name without changing what the link is called', () => {

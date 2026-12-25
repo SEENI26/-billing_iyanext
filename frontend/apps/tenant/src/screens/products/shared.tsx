@@ -26,5 +26,5 @@ const tones = { ok: 'good', low: 'warn', out: 'bad', over: 'info', service: 'inf
 export function Level({ level, unit }: { level: Pick<StockLevel, 'quantity' | 'status'>; unit?: string | null }) {
   const { t } = useLanguage()
   if (level.status === 'service') return <Tag>{t('stock_service')}</Tag>
-  return <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 md:flex-nowrap md:justify-end"><span className="figures">{quantity(level.quantity, unit)}</span><Tag tone={tones[level.status]}>{marks[level.status] && <Icon name={marks[level.status]!} size={14} />}{t(`stock_${level.status}`)}</Tag></span>
+  return <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 md:flex-nowrap md:justify-end"><span className="figures whitespace-nowrap">{quantity(level.quantity, unit)}</span><Tag tone={tones[level.status]}>{marks[level.status] && <Icon name={marks[level.status]!} size={14} />}{t(`stock_${level.status}`)}</Tag></span>
 }

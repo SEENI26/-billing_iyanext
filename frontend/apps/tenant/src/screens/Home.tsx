@@ -59,7 +59,8 @@ type Answer = { data: StockRow[]; meta: PageMeta & { total_value?: string } }
 function StockToday() {
   const { t, language } = useLanguage()
   const { can } = useApp()
-  const ask = (path: string, params: Record<string, string>) => ({ queryKey: [path, params], queryFn: () => api.get<Answer>(path, { params }).then((r) => r.data) })
+  // Kept apart from the lists themselves, so opening Stock right after Home still asks for the latest.
+  const ask = (path: string, params: Record<string, string>) => ({ queryKey: [`/home${path}`, params], staleTime: 0, queryFn: () => api.get<Answer>(path, { params }).then((r) => r.data) })
   const all = useQuery(ask('/stock', {}))
   const low = useQuery(ask('/stock', { status: 'low' }))
   const out = useQuery(ask('/stock', { status: 'out' }))
@@ -78,7 +79,7 @@ function StockToday() {
   const worth = all.data.meta.total_value
   return (
     <>
-      <section aria-label={t('stock')} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <section aria-label={t('stock')} className="grid grid-cols-2 gap-3 max-sm:[&>:first-child]:col-span-2 max-sm:[&>:nth-child(4)]:col-span-2 lg:grid-cols-4">
         {worth !== undefined ? <Stat icon="wallet" label={t('stock_value')} value={money(worth, language)} to="/stock" /> : <Stat icon="package" label={t('entity_product')} value={quantity(String(all.data.meta.total))} to="/stock" />}
         <Stat icon="ban" tone={out.data.meta.total ? 'bad' : 'good'} label={t('stock_out')} value={quantity(String(out.data.meta.total))} to="/stock?status=out" />
         <Stat icon="alert" tone={low.data.meta.total ? 'warn' : 'good'} label={t('low_or_out')} value={quantity(String(low.data.meta.total))} to="/stock?status=low" />

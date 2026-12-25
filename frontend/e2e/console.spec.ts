@@ -1,5 +1,5 @@
 import { type Browser, expect, test } from '@playwright/test'
-import { CONSOLE, PASSWORD, register } from './helpers'
+import { CONSOLE, openSettings, PASSWORD, register } from './helpers'
 
 async function openConsole(browser: Browser) {
   const page = await (await browser.newContext({ baseURL: CONSOLE })).newPage()
@@ -22,7 +22,7 @@ test('suspending a business shuts it out while in use, and activating lets it ba
   await admin.getByRole('dialog').getByRole('button', { name: 'Suspend' }).click()
   await expect(admin.getByText('Test of suspension')).toBeVisible()
 
-  await page.getByRole('link', { name: 'Fields', exact: true }).click()
+  await page.getByRole('link', { name: 'Settings', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'This account cannot be opened now' })).toBeVisible()
   await admin.getByRole('button', { name: 'Activate' }).click()
   await expect(admin.getByText('Active', { exact: true })).toBeVisible()
@@ -54,7 +54,7 @@ test('a new industry and a new field made in the console reach a new business, w
   await register(page, { industry })
   await expect(page.getByRole('columnheader', { name: 'Expiry' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Your product form' }).getByText('Track batches and expiry')).toBeVisible()
-  await expect(page.getByLabel(new RegExp(field))).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Your product form' }).getByText(field)).toBeVisible()
 })
 
 test('support looks inside only with the owner’s permission, and the owner sees it', async ({ page, browser }) => {
@@ -65,7 +65,7 @@ test('support looks inside only with the owner’s permission, and the owner see
   await admin.getByRole('link', { name }).click()
   await expect(admin.getByRole('button', { name: 'Open for support' })).toBeDisabled()
 
-  await page.getByRole('link', { name: 'Business', exact: true }).click()
+  await openSettings(page, 'Business')
   await page.getByRole('switch', { name: 'Let support look at my settings' }).click()
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByText('Saved')).toBeVisible()

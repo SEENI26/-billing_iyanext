@@ -21,17 +21,20 @@ function Business({ size }: { size: string }) {
 }
 
 const pathOf = (entry: MenuEntry) => screenRegistry[entry.screen]!.path
-const link = ({ isActive }: { isActive: boolean }) => `flex min-h-11 items-center gap-3 rounded-control px-3 py-2 transition-colors ${isActive ? 'bg-carbon-wash font-semibold text-carbon' : 'hover:bg-desk'}`
+const link = ({ isActive }: { isActive: boolean }) => `flex min-h-11 items-center gap-3 rounded-control px-3 py-2 transition-colors lg:min-h-10 lg:py-1.5 ${isActive ? 'bg-carbon-wash font-semibold text-carbon' : 'hover:bg-desk'}`
 
 export function Shell({ children }: { children: ReactNode }) {
-  const { t, label } = useLanguage()
+  const { t, label, language } = useLanguage()
   const { config } = useApp()
   const me = useMe().data!
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
   const opener = useRef<HTMLButtonElement>(null)
   const closer = useRef<HTMLButtonElement>(null)
+  const pages = useRef<HTMLElement>(null)
   useEffect(() => { setOpen(false); window.scrollTo(0, 0) }, [pathname])
+  // On a short screen the page being looked at may stand below the edge of the menu.
+  useEffect(() => { const [box, now] = [pages.current, pages.current?.querySelector<HTMLElement>('[aria-current]')]; if (box && now) box.scrollTop = Math.max(0, now.offsetTop + now.offsetHeight + 12 - box.clientHeight) }, [pathname])
   useEffect(() => {
     if (!open) return
     closer.current?.focus()
@@ -63,7 +66,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <button ref={closer} type="button" onClick={close} aria-label={t('close')} className="-mr-2 rounded-control p-2.5 text-soft hover:bg-desk lg:hidden"><X /></button>
         </div>
         <div className="mx-3 flex items-center gap-3 rounded-control bg-desk p-3 max-lg:hidden"><Business size="size-10" /></div>
-        <nav aria-label={t('menu')} className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+        <nav ref={pages} aria-label={t('menu')} className="relative min-h-0 flex-1 overflow-y-auto px-3 py-3">
           <NavLink to="/" end className={link}><Icon name="home" />{t('home')}</NavLink>
           {[...new Set(work.map((m) => m.group))].map((group) => (
             <div key={group} className="mt-3">
@@ -95,13 +98,14 @@ export function Shell({ children }: { children: ReactNode }) {
       </main>
 
       <nav aria-label={t('shortcuts')} className={`bottom-bar fixed inset-x-0 bottom-0 z-30 flex border-t border-rule bg-white/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm lg:hidden ${behind}`}>
-        {[{ to: '/', icon: 'home', name: t('home') }, ...work.slice(0, 3).map((m) => ({ to: pathOf(m), icon: m.icon, name: label(m) }))].map(({ to, icon, name }) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `${bar} ${isActive ? 'font-semibold text-carbon' : 'text-soft'}`}><Icon name={icon} size={22} /><span className="max-w-full truncate">{name}</span></NavLink>)}
+        {[{ to: '/', icon: 'home', name: t('home') }, ...work.slice(0, 3).map((m) => ({ to: pathOf(m), icon: m.icon, name: label(m) }))].map(({ to, icon, name }) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `${bar} ${language === 'ta' ? 'max-sm:nth-4:hidden' : ''} ${isActive ? 'font-semibold text-carbon' : 'text-soft'}`}><Icon name={icon} size={22} /><span className="max-w-full truncate">{name}</span></NavLink>)}
         <button ref={opener} type="button" onClick={() => setOpen(true)} aria-expanded={open} aria-controls="menu" className={`${bar} text-soft`}><Menu size={22} strokeWidth={1.75} aria-hidden /><span className="max-w-full truncate">{t('menu')}</span></button>
       </nav>
     </div>
   )
 }
-const bar = 'flex min-h-[4.25rem] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-[0.85rem] leading-tight'
+// Each takes the room its own word needs. Tamil words are long, so on a phone its bar leaves one entry to the menu.
+const bar = 'flex min-h-[4.25rem] min-w-0 flex-auto flex-col items-center justify-center gap-0.5 px-0.5 text-[0.85rem] leading-tight'
 
 export function Reminders() {
   const { t, date } = useLanguage()

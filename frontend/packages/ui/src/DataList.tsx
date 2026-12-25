@@ -29,10 +29,9 @@ export function useFieldText() {
 export function DataList<R extends Row>({ label: name, fields = [], rows, href, extra = [], state, lead }: { label: string; fields?: FieldDefinition[]; rows: R[]; href?: (row: R) => string; extra?: ExtraColumn<R>[]; state?: unknown; /** A picture beside the first column. */ lead?: (row: R) => ReactNode }) {
   const { label } = useLanguage()
   const text = useFieldText()
-  const columns: ExtraColumn<R>[] = [
-    ...fields.filter((f) => f.show_in_list).map((f) => ({ key: f.key, label: label(f), numeric: f.type === 'decimal' || f.type === 'number', render: (row: R) => text(f, row.values?.[f.key]) })),
-    ...extra,
-  ]
+  const known = fields.filter((f) => f.show_in_list).map((f) => ({ key: f.key, label: label(f), numeric: f.type === 'decimal' || f.type === 'number', render: (row: R) => text(f, row.values?.[f.key]) }))
+  // Straight after the name, so a shop's many fields never push them off the screen.
+  const columns: ExtraColumn<R>[] = [...known.slice(0, 1), ...extra, ...known.slice(1)]
   // The roles are said aloud because a table drawn as blocks stops being one for some screen readers.
   return (
     <div className="card overflow-x-auto">
@@ -47,7 +46,7 @@ export function DataList<R extends Row>({ label: name, fields = [], rows, href, 
               const content = c.render(row)
               const blank = content === '' || content === null || content === undefined
               return (
-                <td role="cell" key={c.key} className={`md:px-4 md:py-3 ${i === 0 ? 'break-words font-semibold max-md:w-full md:min-w-44' : blank ? 'max-md:hidden' : ''} ${c.numeric ? 'figures md:text-right' : ''}`}>
+                <td role="cell" key={c.key} className={`md:px-4 md:py-3 ${i === 0 ? `break-words font-semibold max-md:w-full ${lead ? 'md:min-w-60' : 'md:min-w-44'}` : blank ? 'max-md:hidden' : ''} ${c.numeric ? 'figures md:text-right' : ''}`}>
                   {i > 0 && <span aria-hidden className="mr-1.5 text-soft md:hidden">{c.label}</span>}
                   {i > 0 ? content : (
                     <div className="flex items-center gap-3">
