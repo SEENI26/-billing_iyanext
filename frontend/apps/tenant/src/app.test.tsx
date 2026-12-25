@@ -1,4 +1,4 @@
-import { ApiError, type EffectiveConfig } from '@iyanext/ui'
+import { ApiError, type EffectiveConfig, useToast } from '@iyanext/ui'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -271,4 +271,92 @@ it('lists what the business was given, and what waits or is still being built, w
   expect(await item('Serials')).toHaveTextContent('Not working now')
   expect(screen.getByText(/Your IYANEXT administrator decides/)).toBeVisible()
   expect(screen.queryByRole('switch')).toBeNull()
+})
+
+it('lets someone with several businesses change from the menu, and keeps the page when they stay', async () => {
+  answers['/auth/me'] = { ...me, can_switch_business: true }
+  answers['/auth/businesses'] = [{ code: 'AAA', name: 'Meena Stores', problem: null }, { code: 'BBB', name: 'Meena Solar', problem: null }]
+  const post = vi.spyOn(api, 'post').mockRejectedValue(new ApiError('Not now', 403, 'forbidden', {}))
+  open()
+  const page = await screen.findByRole('heading', { name: 'Your setup' })
+  await userEvent.click(screen.getByRole('button', { name: 'Change business' }))
+  const box = await screen.findByRole('dialog', { name: 'Choose a business' })
+  await userEvent.click(await within(box).findByRole('button', { name: /Meena Stores/ }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(post).not.toHaveBeenCalled()
+  expect(page).toBeInTheDocument()
+
+  await userEvent.click(screen.getByRole('button', { name: 'Change business' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Meena Solar' }))
+  expect(post).toHaveBeenCalledWith('/auth/businesses/select', { code: 'BBB' })
+})
+
+it('does not offer to change business to someone who has one', async () => {
+  open()
+  await screen.findByRole('heading', { name: 'Your setup' })
+  expect(screen.queryByRole('button', { name: 'Change business' })).toBeNull()
+})
+
+const cashier = { id: 5, name: 'Cashier', name_ta: 'காசாளர்', is_owner: false }
+const people = (access: 'all' | 'own' = 'all') => {
+  answers['/tenant/config'] = { ...config, permissions: ['users.view', 'users.create', 'users.edit'], menu: [{ screen: 'settings.users', label: 'Users & roles', label_ta: '-', group: 'settings', icon: 'users' }] }
+  answers['/roles'] = [{ ...cashier, data_access: access, permissions: [] }]
+  answers['/staff'] = [{ id: 1, name: 'Meena', email: 'meena@example.test', mobile: null, login_id: null, language: 'en', is_active: true, last_login_at: null, role: cashier }]
+  answers['/invitations'] = []
+  answers['/permissions'] = []
+}
+
+it('invites someone with an email, and gives a password only to someone without', async () => {
+  people()
+  const post = vi.spyOn(api, 'post').mockResolvedValue({ data: { data: {}, email_sent: false } })
+  open('/settings/users')
+  await userEvent.click(await screen.findByRole('button', { name: 'Add person' }))
+  const box = within(await screen.findByRole('dialog'))
+  await userEvent.type(await box.findByLabelText('Name'), 'Ravi')
+  await userEvent.selectOptions(box.getByLabelText('Role'), 'Cashier')
+  expect(box.getByLabelText('Temporary password')).toBeVisible()
+  await userEvent.type(box.getByLabelText('Email'), 'ravi@example.test')
+  expect(box.queryByLabelText('Temporary password')).toBeNull()
+  await userEvent.click(box.getByRole('button', { name: 'Send invitation' }))
+  expect(post).toHaveBeenCalledWith('/invitations', { name: 'Ravi', email: 'ravi@example.test', mobile: null, login_id: null, language: 'en', role_id: 5 })
+  await waitFor(() => expect(useToast.getState()).toMatchObject({ message: expect.stringContaining('could not be emailed'), tone: 'bad' }))
+
+  await userEvent.click(screen.getByRole('button', { name: 'Add person' }))
+  const next = within(await screen.findByRole('dialog'))
+  await userEvent.type(await next.findByLabelText('Name'), 'Babu')
+  await userEvent.type(next.getByLabelText('Mobile number'), '9876500000')
+  await userEvent.selectOptions(next.getByLabelText('Role'), 'Cashier')
+  await userEvent.type(next.getByLabelText('Temporary password'), 'Secret123')
+  await userEvent.click(next.getByRole('button', { name: 'Add person' }))
+  expect(post).toHaveBeenLastCalledWith('/staff', { name: 'Babu', email: null, mobile: '9876500000', login_id: null, language: 'en', role_id: 5, password: 'Secret123' })
+})
+
+it('shows who has not joined yet, sends their link again or cancels it', async () => {
+  people()
+  answers['/invitations'] = [{ id: 9, name: 'Ravi', email: 'ravi@example.test', state: 'expired', expires_at: '2026-12-20T10:00:00Z', role: cashier }]
+  const post = vi.spyOn(api, 'post').mockResolvedValue({ data: { data: {}, email_sent: true } })
+  const remove = vi.spyOn(api, 'delete').mockResolvedValue({ data: null })
+  open('/settings/users')
+  const list = await screen.findByRole('region', { name: 'Invited, not joined yet' })
+  expect(list).toHaveTextContent('Link has run out')
+  await userEvent.click(within(list).getByRole('button', { name: 'Send again to Ravi' }))
+  expect(post).toHaveBeenCalledWith('/invitations/9/resend')
+  await waitFor(() => expect(useToast.getState()).toMatchObject({ message: 'Invitation emailed', tone: 'good' }))
+  await userEvent.click(within(list).getByRole('button', { name: 'Cancel the invitation to Ravi' }))
+  expect(remove).toHaveBeenCalledWith('/invitations/9')
+})
+
+it('saves which records a role may see, and offers no more than the person has', async () => {
+  people('own')
+  const post = vi.spyOn(api, 'post').mockResolvedValue({ data: { data: {} } })
+  open('/settings/users')
+  await userEvent.click(await screen.findByRole('tab', { name: 'Roles' }))
+  expect(await screen.findByText(/sees only the customers and suppliers they added/)).toBeVisible()
+  await userEvent.click(screen.getByRole('button', { name: 'Add role' }))
+  const box = within(await screen.findByRole('dialog'))
+  await userEvent.type(await box.findByLabelText('Name'), 'Seller')
+  expect(box.getByLabelText('Customers and suppliers they can see')).toHaveValue('own')
+  expect(box.getByRole('option', { name: 'All of them' })).toBeDisabled()
+  await userEvent.click(box.getByRole('button', { name: 'Add role' }))
+  expect(post).toHaveBeenCalledWith('/roles', { name: 'Seller', name_ta: null, permissions: [], data_access: 'own' })
 })

@@ -1,11 +1,12 @@
 import { type ReactNode, useEffect, useId, useState } from 'react'
 import { Controller, type FieldValues, type RegisterOptions, useForm } from 'react-hook-form'
 import { Button, Field, Notice, Panel, SaveBar, Switch } from './components'
+import { moneySign } from './format'
 import { placeErrors } from './forms'
 import { useLanguage } from './language'
 import type { FieldDefinition } from './types'
 
-/** Units that are words, so they need translating; the rest (₹, %, kg) are the same in every language. */
+/** Units that are words, so they need translating; the rest (%, kg) are the same in every language. */
 const WORD_UNITS = ['days', 'months']
 
 type Values = Record<string, unknown>
@@ -32,7 +33,9 @@ export function DynamicForm({ fields: all, onSubmit, defaultValues, readOnly, su
     .map((s) => ({ title: s.title, fields: shown.filter((f) => s.keys.includes(f.key)) })).filter((s) => s.fields.length > 0)
   const fields = groups ? groups.flatMap((s) => s.fields) : shown
   const id = useId()
-  const { t, label } = useLanguage()
+  const { t, label, language } = useLanguage()
+  // The catalogue writes money as ₹; a business may count in another.
+  const unitText = (unit: string) => (WORD_UNITS.includes(unit) ? t(`unit_${unit}`) : unit === '₹' ? moneySign(language) : unit)
   const form = useForm<FieldValues>({ defaultValues: Object.fromEntries(fields.map((f) => [f.key, defaultValues?.[f.key] ?? empty(f)])) })
   const { errors, isSubmitting } = form.formState
   const [problem, setProblem] = useState<string | null>(null)
@@ -76,7 +79,7 @@ export function DynamicForm({ fields: all, onSubmit, defaultValues, readOnly, su
 
   const draw = (field: FieldDefinition) => {
     const error = errors[field.key]?.message as string | undefined
-    const name = field.unit ? `${label(field)} (${WORD_UNITS.includes(field.unit) ? t(`unit_${field.unit}`) : field.unit})` : label(field)
+    const name = field.unit ? `${label(field)} (${unitText(field.unit)})` : label(field)
     if (field.type === 'boolean') {
       return <Controller key={field.key} control={form.control} name={field.key} rules={rules(field)} render={({ field: input }) => <div className="self-end"><Switch label={name} checked={Boolean(input.value)} onChange={input.onChange} {...(readOnly ? { disabled: true } : {})} />{error && <p className="text-bad">{error}</p>}</div>} />
     }

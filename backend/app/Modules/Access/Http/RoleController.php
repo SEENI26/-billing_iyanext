@@ -53,7 +53,7 @@ class RoleController
         $data = $this->validated($request);
         $current = $this->checker->expand($role->permissions);
         // Changing a stronger role, even to weaken it, is for people who hold all of it.
-        $this->mustHold($request->user(), [...$data['permissions'], ...array_intersect($current, $this->checker->available())], $data['data_access'] ?? $role->data_access);
+        $this->mustHold($request->user(), [...$data['permissions'], ...array_intersect($current, $this->checker->available())], in_array('all', [$role->data_access, $data['data_access'] ?? null], true) ? 'all' : 'own');
 
         // Permissions of modules that are off are not on the screen; keep them.
         $data['permissions'] = array_values(array_unique([...$data['permissions'], ...array_diff($current, $this->checker->available())]));
