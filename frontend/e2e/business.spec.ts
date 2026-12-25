@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test'
-import { openSettings, PASSWORD, register, signIn, words } from './helpers'
+import { openConsole, openSettings, PASSWORD, register, signIn, words } from './helpers'
 
 // Each kind of business: its bill, column by column, a field and a module of its own, and a field of another trade.
 const TRADES = [
-  { industry: 'Solar & Electrical Dealer', columns: ['Product', 'Model', 'Capacity', 'Serial Number', 'Quantity', 'Rate', 'GST', 'Amount'], field: 'Wattage', module: 'Project Quotations', not: 'Flavour' },
+  { industry: 'Solar Retail', columns: ['Product', 'Model', 'Capacity', 'Serial Number', 'Quantity', 'Rate', 'GST', 'Amount'], field: 'Wattage', module: 'Project Quotations', not: 'Flavour' },
   { industry: 'Grocery Shop', columns: ['Product', 'Barcode', 'Quantity', 'MRP', 'Discount', 'GST', 'Amount'], field: 'Sold by weight', module: 'Sale by Weight', not: 'Wattage' },
   { industry: 'Stationery Shop', columns: ['Product', 'Brand', 'Pack', 'Quantity', 'Rate', 'Discount', 'GST', 'Amount'], field: 'Pieces per pack', module: 'Wholesale & Retail Pricing', not: 'Wattage' },
   { industry: 'Medical Shop', columns: ['Product', 'Batch', 'Expiry', 'Quantity', 'MRP', 'Discount', 'GST', 'Amount'], field: 'Composition', module: 'Medicine Details', not: 'Flavour' },
@@ -20,24 +20,30 @@ for (const { industry, columns, field, module, not } of TRADES) {
     await expect(form.getByText(new RegExp(field)).first()).toBeVisible()
     await expect(form.getByText(new RegExp(not))).toHaveCount(0)
     await openSettings(page, 'Modules')
-    await expect(page.getByRole('switch', { name: module })).toBeChecked()
+    await expect(page.getByRole('listitem').filter({ has: page.getByText(module, { exact: true }) })).toBeVisible()
+    await expect(page.getByRole('main').getByRole('switch')).toHaveCount(0)
   })
 }
 
-test('switching a module off changes the product form, and switching it on brings it back', async ({ page }) => {
-  await register(page, { industry: 'Grocery Shop' })
+test('a module switched off in the console leaves the product form, and comes back when switched on', async ({ page, browser }) => {
+  const { name } = await register(page, { industry: 'Grocery Shop', name: `Grocer ${Date.now()}` })
   const form = page.getByRole('region', { name: 'Your product form' })
   await expect(form.getByText('Track batches and expiry')).toBeVisible()
-  await openSettings(page, 'Modules')
-  await page.getByRole('switch', { name: 'Batch & Expiry' }).click()
-  await expect(page.getByText('Saved')).toBeVisible()
-  await page.getByRole('link', { name: 'Home' }).click()
-  await expect(form.getByText('Track batches and expiry')).toHaveCount(0)
-  await openSettings(page, 'Modules')
-  await page.getByRole('switch', { name: 'Batch & Expiry' }).click()
-  await expect(page.getByRole('switch', { name: 'Batch & Expiry' })).toBeChecked()
-  await page.getByRole('link', { name: 'Home' }).click()
-  await expect(form.getByText('Track batches and expiry')).toBeVisible()
+  const admin = await openConsole(browser)
+  await admin.getByRole('link', { name: 'Businesses', exact: true }).first().click()
+  await admin.getByLabel('Search').fill(name)
+  await admin.getByRole('link', { name }).click()
+  await admin.getByRole('tab', { name: 'Modules' }).click()
+  for (const [times, shown] of [[0, false], [1, true]] as const) {
+    await admin.getByRole('switch', { name: 'Batch & Expiry' }).click()
+    await admin.getByRole('button', { name: 'Save modules' }).click()
+    await expect(admin.getByRole('button', { name: 'Save modules' })).toHaveCount(0)
+    await page.goto('/')
+    await expect(form.getByText('Product name', { exact: true })).toBeVisible()
+    await expect(form.getByText('Track batches and expiry')).toHaveCount(times)
+    await openSettings(page, 'Modules')
+    await expect(page.getByRole('main').getByText('Batch & Expiry', { exact: true })).toBeVisible({ visible: shown })
+  }
 })
 
 test('a field can be made required, renamed and added', async ({ page }) => {

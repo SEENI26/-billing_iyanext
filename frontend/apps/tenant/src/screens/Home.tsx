@@ -114,7 +114,7 @@ function Setup() {
   const [type, setType] = useState(config.document_types[0]!.key)
   const modules = useQuery({ queryKey: ['settings', 'modules'], queryFn: () => read<ModuleRow[]>('/settings/modules'), enabled: can('settings.view') })
   const chosen = config.document_types.find((d) => d.key === type)!
-  const own = modules.data?.filter((m) => m.enabled && !m.is_core) ?? []
+  const own = modules.data?.filter((m) => m.enabled && m.is_built && !m.is_core) ?? []
   const pill = (key: string, content: ReactNode) => <li key={key} className="rounded-full border border-rule bg-desk px-3 py-1">{content}</li>
 
   return (

@@ -195,3 +195,17 @@ it('asks nothing about stock for someone who may not see it', async () => {
   expect(vi.mocked(api.get).mock.calls.map(([path]) => path).filter((path) => path.startsWith('/stock'))).toEqual([])
   expect(screen.queryByRole('region', { name: 'Quick actions' })).toBeNull()
 })
+
+it('lists what the business was given, and what waits or is still being built, with nothing to switch', async () => {
+  const row = (name: string, more: object) => ({ key: name, name, name_ta: '-', description: `About ${name}`, description_ta: '-', group: 'stock', is_core: false, is_built: true, requires_gstin: false, enabled: true, needs: [], adds_fields: [], ...more })
+  answers['/tenant/config'] = { ...config, menu: [{ screen: 'settings.modules', label: 'Modules', label_ta: '-', group: 'settings', icon: 'list' }] }
+  answers['/settings/modules'] = [row('Dashboard', { is_core: true }), row('Batches', {}), row('Transfers', { is_built: false }), row('GST reports', { enabled: false, requires_gstin: true }), row('Serials', { enabled: false })]
+  open('/settings/modules')
+  const item = async (name: string) => (await screen.findByText(name)).closest('li')!
+  expect(await item('Batches')).toHaveTextContent('On')
+  expect(await item('Transfers')).toHaveTextContent('Not built yet')
+  expect(await item('GST reports')).toHaveTextContent('Needs a GSTIN')
+  expect(await item('Serials')).toHaveTextContent('Not working now')
+  expect(screen.getByText(/Your IYANEXT administrator decides/)).toBeVisible()
+  expect(screen.queryByRole('switch')).toBeNull()
+})
