@@ -1,17 +1,25 @@
-import { Button, Field, messageOf, Notice, Panel, placeErrors, useLanguage } from '@iyanext/ui'
+import { Button, Field, messageOf, Notice, placeErrors, useLanguage } from '@iyanext/ui'
+import { useQuery } from '@tanstack/react-query'
+import { ArrowRight, LoaderCircle, Lock, Mail } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { api } from '../api'
+import { api, read } from '../api'
 import { queryClient } from '../session'
-import { Outside } from './Outside'
 import { PasswordInput } from './PasswordInput'
+import { SignInFrame } from './sign-in/SignInFrame'
+
+const link = 'font-semibold text-carbon underline-offset-4 hover:underline'
+
+interface About { sign_up_open: boolean; support_email: string | null; support_phone: string | null }
 
 export function Login() {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const [params] = useSearchParams()
-  const [problem, setProblem] = useState<string | null>(null)
-  const { register, handleSubmit, setError, formState } = useForm({ defaultValues: { login: '', password: '', remember: false } })
+  // The server answers in the language of the moment, so its answer goes when the language changes.
+  const [problem, setProblem] = useState<{ text: string; language: string } | null>(null)
+  const { register, handleSubmit, setError, setFocus, formState } = useForm({ defaultValues: { login: '', password: '', remember: false } })
+  const { errors, isSubmitting } = formState
 
   const submit = handleSubmit(async (values) => {
     setProblem(null)
@@ -19,29 +27,48 @@ export function Login() {
       const { data } = await api.post('/auth/login', values)
       queryClient.removeQueries({ queryKey: ['config'] })
       queryClient.setQueryData(['me'], data.data)
-    } catch (e) { setProblem(placeErrors(e, setError, ['login', 'password'])) }
+    } catch (e) {
+      // "Not correct" is about both boxes together, so it stands above them.
+      const text = placeErrors(e, setError, ['password'])
+      if (text) { setProblem({ text, language }); setFocus('password', { shouldSelect: true }) }
+    }
   })
 
   return (
-    <Outside>
-      <h1 className="mb-6 text-3xl">{t('sign_in')}</h1>
-      <Panel>
-        <form onSubmit={submit} noValidate className="space-y-4">
-          {params.has('email_verified') && <Notice tone="good">{t('email_verified')}</Notice>}
-          {params.has('reset') && <Notice tone="good">{t('password_changed')}</Notice>}
-          {problem && <Notice tone="bad">{problem}</Notice>}
-          <Field label={t('email_or_mobile')} error={formState.errors.login?.message}>{(p) => <input {...p} className="control" autoComplete="username" autoCapitalize="none" autoFocus {...register('login', { required: t('fill_this') })} />}</Field>
-          <Field label={t('password')} error={formState.errors.password?.message}>{(p) => <PasswordInput {...p} autoComplete="current-password" {...register('password', { required: t('fill_this') })} />}</Field>
-          <div className="flex flex-wrap items-center justify-between gap-x-4">
-            <label className="flex min-h-11 items-center gap-2"><input type="checkbox" className="size-5 accent-carbon" {...register('remember')} />{t('stay_signed_in')}</label>
-            <Link to="/forgot-password" className="py-2 text-carbon underline underline-offset-4">{t('forgot_password')}</Link>
-          </div>
-          <Button type="submit" className="w-full" busy={formState.isSubmitting}>{t('sign_in')}</Button>
-        </form>
-      </Panel>
-      <p className="mt-6">{t('new_here')} <Link to="/register" className="font-semibold text-carbon underline underline-offset-4">{t('register_your_business')}</Link></p>
-    </Outside>
+    <SignInFrame title={t('sign_in_heading')} about={t('sign_in_about')} foot={<SignUp />}>
+      <form onSubmit={submit} noValidate className="space-y-4 short:space-y-2.5">
+        {params.has('email_verified') && <Notice tone="good">{t('email_verified')}</Notice>}
+        {params.has('reset') && <Notice tone="good">{t('password_changed')}</Notice>}
+        {problem?.language === language && <Notice tone="bad">{problem.text}</Notice>}
+        <Field label={t('email_or_mobile')} error={errors.login && t('login_needed')}>{(p) => <div className="with-icon"><Mail size={22} aria-hidden /><input {...p} className="control" placeholder={t('login_placeholder')} autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus {...register('login', { required: true })} /></div>}</Field>
+        <Field label={t('password')} error={errors.password && (errors.password.message || t('password_needed'))}>{(p) => <div className="with-icon"><Lock size={22} aria-hidden /><PasswordInput {...p} placeholder={t('password_placeholder')} autoComplete="current-password" {...register('password', { required: true })} /></div>}</Field>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 text-[0.97rem]">
+          <label className="flex min-h-11 items-center gap-2.5"><input type="checkbox" className="size-5 accent-carbon" {...register('remember')} />{t('stay_signed_in')}</label>
+          <Link to="/forgot-password" className={`py-2 ${link}`}>{t('forgot_password')}</Link>
+        </div>
+        <Button type="submit" className="group min-h-[52px] w-full text-lg" busy={isSubmitting}>
+          {isSubmitting ? <><LoaderCircle size={20} aria-hidden className="animate-spin" />{t('signing_in')}</> : <>{t('sign_in_button')}<ArrowRight size={20} aria-hidden className="transition-transform group-hover:translate-x-1" /></>}
+        </Button>
+      </form>
+    </SignInFrame>
   )
+}
+
+/** Only the platform decides whether a business may sign itself up. Until the server says it is closed, it is open. */
+function SignUp() {
+  const { t } = useLanguage()
+  const about = useQuery({ queryKey: ['about'], queryFn: () => read<About>('/about'), retry: false, staleTime: 300_000 })
+  if (about.isPending) return <p aria-hidden>&nbsp;</p>
+  if (about.data?.sign_up_open === false) {
+    const { support_email: email, support_phone: phone } = about.data
+    return (
+      <>
+        <p>{t('access_by_administrator')}</p>
+        {(email || phone) && <p className="mt-1 flex flex-wrap justify-center gap-x-4">{email && <a href={`mailto:${email}`} className={link}>{email}</a>}{phone && <a href={`tel:${phone}`} className={link}>{phone}</a>}</p>}
+      </>
+    )
+  }
+  return <p>{t('new_here')} <Link to="/register" className={link}>{t('register_your_business')}</Link></p>
 }
 
 export function ForgotPassword() {
@@ -52,19 +79,14 @@ export function ForgotPassword() {
     try { setAnswer((await api.post('/auth/forgot-password', values)).data.message) } catch (e) { const loose = placeErrors(e, setError, ['email']); if (loose) setError('email', { message: loose }) }
   })
   return (
-    <Outside>
-      <h1 className="mb-2 text-3xl">{t('forgot_password')}</h1>
-      <p className="mb-6 text-soft">{t('forgot_about')}</p>
-      <Panel>
-        {answer ? <Notice tone="good">{answer}</Notice> : (
-          <form onSubmit={submit} noValidate className="space-y-4">
-            <Field label={t('email')} error={formState.errors.email?.message}>{(p) => <input {...p} type="email" className="control" autoComplete="email" {...register('email', { required: t('fill_this') })} />}</Field>
-            <Button type="submit" className="w-full" busy={formState.isSubmitting}>{t('send_reset_link')}</Button>
-          </form>
-        )}
-      </Panel>
-      <p className="mt-6"><Link to="/login" className="text-carbon underline underline-offset-4">{t('back_to_sign_in')}</Link></p>
-    </Outside>
+    <SignInFrame title={t('forgot_password')} about={t('forgot_about')} foot={<Link to="/login" className={link}>{t('back_to_sign_in')}</Link>}>
+      {answer ? <Notice tone="good">{answer}</Notice> : (
+        <form onSubmit={submit} noValidate className="space-y-4">
+          <Field label={t('email')} error={formState.errors.email?.message}>{(p) => <div className="with-icon"><Mail size={22} aria-hidden /><input {...p} type="email" className="control" autoComplete="email" {...register('email', { required: t('fill_this') })} /></div>}</Field>
+          <Button type="submit" className="min-h-[52px] w-full text-lg" busy={formState.isSubmitting}>{t('send_reset_link')}</Button>
+        </form>
+      )}
+    </SignInFrame>
   )
 }
 
@@ -81,16 +103,13 @@ export function ResetPassword() {
     } catch (e) { setProblem(placeErrors(e, setError, ['password']) ?? null); if (!formState.errors.password) setProblem((p) => p ?? messageOf(e, t('something_wrong'))) }
   })
   return (
-    <Outside>
-      <h1 className="mb-6 text-3xl">{t('choose_new_password')}</h1>
-      <Panel>
-        <form onSubmit={submit} noValidate className="space-y-4">
-          {problem && <Notice tone="bad">{problem}</Notice>}
-          <Field label={t('new_password')} hint={t('password_hint')} error={formState.errors.password?.message}>{(p) => <PasswordInput {...p} autoComplete="new-password" {...register('password', { required: t('fill_this') })} />}</Field>
-          <Field label={t('repeat_password')} error={formState.errors.password_confirmation?.message}>{(p) => <PasswordInput {...p} autoComplete="new-password" {...register('password_confirmation', { validate: (v) => v === getValues('password') || t('passwords_differ') })} />}</Field>
-          <Button type="submit" className="w-full" busy={formState.isSubmitting}>{t('save_password')}</Button>
-        </form>
-      </Panel>
-    </Outside>
+    <SignInFrame title={t('choose_new_password')}>
+      <form onSubmit={submit} noValidate className="space-y-4">
+        {problem && <Notice tone="bad">{problem}</Notice>}
+        <Field label={t('new_password')} hint={t('password_hint')} error={formState.errors.password?.message}>{(p) => <PasswordInput {...p} autoComplete="new-password" {...register('password', { required: t('fill_this') })} />}</Field>
+        <Field label={t('repeat_password')} error={formState.errors.password_confirmation?.message}>{(p) => <PasswordInput {...p} autoComplete="new-password" {...register('password_confirmation', { validate: (v) => v === getValues('password') || t('passwords_differ') })} />}</Field>
+        <Button type="submit" className="min-h-[52px] w-full text-lg" busy={formState.isSubmitting}>{t('save_password')}</Button>
+      </form>
+    </SignInFrame>
   )
 }

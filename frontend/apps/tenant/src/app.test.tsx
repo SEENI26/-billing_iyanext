@@ -67,13 +67,51 @@ it('shows the notice when a business is suspended while in use', async () => {
 it('sends a signed-out visitor to sign in, and a new member of staff to choose a password', async () => {
   answers['/auth/me'] = signedOut
   const view = open('/settings/fields')
-  expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeVisible()
+  expect(await screen.findByRole('heading', { name: 'Sign in to Your Business' })).toBeVisible()
   view.unmount()
 
   queryClient.clear()
   answers['/auth/me'] = { ...me, must_change_password: true }
   open()
   expect(await screen.findByRole('heading', { name: 'Choose a new password' })).toBeVisible()
+})
+
+it('says what is missing, then why the server refused, in the chosen language', async () => {
+  answers['/auth/me'] = signedOut
+  let refuse!: (reason: ApiError) => void
+  const post = vi.spyOn(api, 'post').mockImplementation(() => new Promise((_, reject) => { refuse = reject }))
+  open('/login')
+  await userEvent.click(await screen.findByRole('button', { name: 'Sign In' }))
+  expect(await screen.findByText('Enter your password to sign in')).toBeVisible()
+  await userEvent.click(screen.getByRole('button', { name: 'தமிழ்' }))
+  expect(await screen.findByText('உள்நுழைய கடவுச்சொல்லை உள்ளிடவும்')).toBeVisible()
+  expect(post).not.toHaveBeenCalled()
+  await userEvent.click(screen.getByRole('button', { name: 'English' }))
+
+  await userEvent.type(screen.getByLabelText('Email or mobile number'), 'meena@example.test')
+  await userEvent.type(screen.getByLabelText('Password'), 'wrong-one-1')
+  await userEvent.click(screen.getByRole('button', { name: 'Sign In' }))
+  expect(await screen.findByRole('button', { name: 'Signing in' })).toBeDisabled()
+  expect(post).toHaveBeenCalledWith('/auth/login', { login: 'meena@example.test', password: 'wrong-one-1', remember: false })
+  refuse(new ApiError('Check', 422, 'validation_failed', { login: ['The sign-in details are not correct.'] }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('The sign-in details are not correct.')
+  expect(screen.getByLabelText('Password')).toHaveFocus()
+  expect(screen.getByRole('button', { name: 'Sign In' })).toBeEnabled()
+})
+
+it('offers registration unless the platform has closed it', async () => {
+  answers['/auth/me'] = signedOut
+  answers['/about'] = new ApiError('Not found.', 404, 'not_found', {})
+  const view = open('/login')
+  expect(await screen.findByRole('link', { name: 'Register your business' })).toHaveAttribute('href', '/register')
+  view.unmount()
+
+  queryClient.clear()
+  answers['/about'] = { sign_up_open: false, support_email: 'help@example.test', support_phone: null }
+  open('/login')
+  expect(await screen.findByText('Business access is provided by your IYANEXT administrator.')).toBeVisible()
+  expect(screen.getByRole('link', { name: 'help@example.test' })).toBeVisible()
+  expect(screen.queryByRole('link', { name: 'Register your business' })).toBeNull()
 })
 
 it('asks for a GSTIN only from a GST-registered business, and keeps the state in step with it', async () => {
