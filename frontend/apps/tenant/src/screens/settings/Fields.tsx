@@ -1,9 +1,10 @@
-import { Button, Dialog, type Entity, Field, type FieldType, LoadError, Loading, Notice, PageTitle, placeErrors, Switch, Tag, useLanguage, useToast } from '@iyanext/ui'
+import { Button, Dialog, type Entity, Field, type FieldType, LoadError, Loading, Notice, PageTitle, placeErrors, Switch, Tabs, Tag, useLanguage, useToast } from '@iyanext/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { api, read } from '../../api'
 import { refreshConfig, useApp } from '../../session'
+import { Empty } from '../../records'
 import { useSave } from './parts'
 
 interface Row { id: number; entity: Entity; key: string; type: FieldType; is_custom: boolean; is_locked: boolean; is_hidden: boolean; is_required: boolean; label: string; label_ta: string; default_label: string; default_label_ta: string; options?: { value: string }[] | null }
@@ -25,11 +26,9 @@ export default function Fields() {
   return (
     <>
       <PageTitle about={t('fields_about')} action={editable && <Button onClick={() => setEditing('new')}>{t('add_field')}</Button>}>{t('fields')}</PageTitle>
-      <div role="tablist" aria-label={t('fields')} className="mb-4 flex gap-1 overflow-x-auto pb-1">
-        {ENTITIES.map((e) => <button key={e} type="button" role="tab" aria-selected={e === entity} onClick={() => setEntity(e)} className={`min-h-11 shrink-0 rounded-control px-3 ${e === entity ? 'bg-carbon font-semibold text-white' : 'text-carbon hover:bg-carbon-wash'}`}>{t(`entity_${e}`)}</button>)}
-      </div>
-      {fields.isPending ? <Loading /> : fields.error ? <LoadError error={fields.error} onRetry={() => void fields.refetch()} /> : rows.length === 0 ? <p className="py-6 text-soft">{t('no_fields')}</p> : (
-        <ul className="divide-y divide-rule rounded-control bg-white">
+      <Tabs label={t('fields')} value={entity} onChange={setEntity} tabs={ENTITIES.map((e) => ({ key: e, label: t(`entity_${e}`) }))} />
+      {fields.isPending ? <Loading /> : fields.error ? <LoadError error={fields.error} onRetry={() => void fields.refetch()} /> : rows.length === 0 ? <Empty icon="list">{t('no_fields')}</Empty> : (
+        <ul className="card divide-y divide-rule">
           {rows.map((r) => (
             <li key={`${r.is_custom}-${r.id}`} className="flex flex-wrap items-center gap-x-5 gap-y-1 px-4 py-3 sm:px-6">
               <div className="min-w-40 flex-1 basis-full sm:basis-0"><p className={`font-semibold ${r.is_hidden ? 'text-soft line-through' : ''}`}>{label(r)}</p><p className="text-soft">{t(`type_${r.type}`)}{r.is_custom && <> <Tag>{t('your_own')}</Tag></>}</p></div>

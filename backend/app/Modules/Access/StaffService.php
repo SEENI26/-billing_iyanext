@@ -96,7 +96,9 @@ class StaffService
     public function endSessions(?User $actor, User $user): void
     {
         $this->mustBeAbleToManage($actor, $user);
-        $this->mustNotBeShared($user);
+        if ($actor) {
+            $this->mustNotBeShared($user);
+        }
         $this->endAccess($user);
         $this->audit->record('staff.sessions_ended', $user);
     }
@@ -109,7 +111,7 @@ class StaffService
         }
         $extra = array_diff(array_intersect($this->checker->available(), $this->checker->expand($role->permissions)), $this->checker->for($actor));
 
-        if (($role->is_owner && ! $actor->isOwner()) || $extra !== []) {
+        if (($role->is_owner && ! $actor->isOwner()) || $extra !== [] || ($role->data_access === 'all' && OwnRecords::only($actor))) {
             throw new AuthorizationException;
         }
     }

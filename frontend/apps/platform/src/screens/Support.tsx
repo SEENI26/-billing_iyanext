@@ -1,10 +1,10 @@
-import { Button, Notice, PageTitle, Tag } from '@iyanext/ui'
+import { Avatar, Button, DataList, Notice, PageTitle, tabLook, Tag } from '@iyanext/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { api, read, useAct } from '../api'
 import { readable } from './AuditLog'
-import { Loaded, Table, When } from './parts'
+import { changeLook, Loaded, Nothing, When } from './parts'
 
 interface Session { id: number; reason: string; expires_at: string; ended_at: string | null; created_at: string; is_open: boolean; business: { id: number; business_name: string }; views: string[] }
 
@@ -14,10 +14,13 @@ export function Support() {
   return (
     <>
       <PageTitle about="To start, open a business and choose Open for support. The owner must have allowed it.">Support access</PageTitle>
-      <Loaded query={useSessions()}>{(list) => list.length === 0 ? <p className="py-6 text-soft">You have not opened any business for support.</p> : (
-        <Table label="Support sessions" head={['Business', 'Reason', 'Started', '']}>
-          {list.map((s) => <tr key={s.id}><td className="font-semibold">{s.business.business_name}</td><td className="min-w-52 max-w-md break-words">{s.reason}</td><td><When at={s.created_at} time /></td><td>{s.is_open ? <Link className="text-carbon underline underline-offset-4" to={`/support/${s.id}`}>Continue</Link> : <Tag>Ended</Tag>}</td></tr>)}
-        </Table>
+      <Loaded query={useSessions()}>{(list) => list.length === 0 ? <Nothing>You have not opened any business for support.</Nothing> : (
+        <DataList label="Support sessions" rows={list} lead={(s) => <Avatar name={s.business.business_name} />} extra={[
+          { key: 'name', label: 'Business', render: (s) => s.business.business_name },
+          { key: 'reason', label: 'Reason', render: (s) => <span className="inline-block max-w-md break-words">{s.reason}</span> },
+          { key: 'when', label: 'Started', render: (s) => <When at={s.created_at} time /> },
+          { key: 'do', label: '', numeric: true, render: (s) => (s.is_open ? <Link className={changeLook} to={`/support/${s.id}`}>Continue</Link> : <Tag>Ended</Tag>) },
+        ]} />
       )}</Loaded>
     </>
   )
@@ -38,8 +41,8 @@ function Session({ session }: { session: Session }) {
       {!session.is_open ? <Notice>This session has ended.</Notice> : (
         <>
           <Notice tone="warn">You are looking at this business’s own settings. You cannot change anything. This ends at <When at={session.expires_at} time />.</Notice>
-          <div role="tablist" aria-label="What to look at" className="my-4 flex gap-1 overflow-x-auto pb-1">{session.views.map((v) => <button key={v} type="button" role="tab" aria-selected={v === view} onClick={() => setView(v)} className={`min-h-11 shrink-0 rounded-control px-3 ${v === view ? 'bg-carbon font-semibold text-white' : 'text-carbon hover:bg-carbon-wash'}`}>{readable(v)}</button>)}</div>
-          <Loaded query={content}>{(data) => <div className="overflow-x-auto rounded-control bg-white p-4 sm:p-6"><Value value={data} /></div>}</Loaded>
+          <div role="tablist" aria-label="What to look at" className={`mt-5 ${tabLook.strip}`}>{session.views.map((v) => <button key={v} type="button" role="tab" aria-selected={v === view} onClick={() => setView(v)} className={tabLook.tab(v === view)}>{readable(v)}</button>)}</div>
+          <Loaded query={content}>{(data) => <div className="card overflow-x-auto p-4 sm:p-6"><Value value={data} /></div>}</Loaded>
         </>
       )}
     </>

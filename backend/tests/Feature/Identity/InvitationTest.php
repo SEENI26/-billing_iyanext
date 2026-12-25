@@ -39,7 +39,7 @@ it('lets a new person in with a password only they know', function () {
     $this->getJson('/api/v1/auth/me')->assertOk()->assertJsonPath('data.business.public_code', $this->tenant->public_code);
     asTenant($this->tenant, function () {
         expect(User::where('email', 'ravi@shop.test')->sole()->roles->sole()->key)->toBe('cashier')
-            ->and(AuditLog::whereIn('action', ['staff.invited', 'staff.joined'])->pluck('action')->sort()->values()->all())->toBe(['staff.invited', 'staff.joined']);
+            ->and(AuditLog::whereIn('action', ['staff.invited', 'staff.joined'])->orderBy('id')->pluck('action')->all())->toBe(['staff.joined', 'staff.invited', 'staff.joined']);
     });
 });
 

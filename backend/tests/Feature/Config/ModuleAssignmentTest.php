@@ -3,6 +3,7 @@
 use App\Modules\Audit\Models\AuditLog;
 use App\Modules\IndustryConfig\Catalogue;
 use App\Modules\IndustryConfig\ConfigResolver;
+use App\Modules\IndustryConfig\Models\Industry;
 use App\Modules\IndustryConfig\Models\Module;
 use App\Modules\IndustryConfig\Models\Plan;
 use App\Modules\IndustryConfig\Models\TenantModule;
@@ -97,7 +98,7 @@ it('offers newer modules of an industry without breaking what the business has',
 
 it('gives every industry only sets that fit together', function () {
     $modules = app(Catalogue::class)->modules();
-    foreach (App\Modules\IndustryConfig\Models\Industry::with('modules')->get() as $industry) {
+    foreach (Industry::with('modules')->get() as $industry) {
         $on = $industry->modules->where('pivot.on_by_default', true)->pluck('key')->all();
         expect(array_diff(app(Catalogue::class)->withNeeds($on), $on))->toBe([], $industry->key);
     }

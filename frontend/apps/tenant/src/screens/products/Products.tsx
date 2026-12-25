@@ -1,11 +1,11 @@
 import { buttonLook, DataList, LoadError, Loading, PageTitle, Pager, useLanguage } from '@iyanext/ui'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router'
 import { useApp } from '../../session'
-import { Empty, Filter, SearchBox, useListPage } from '../../records'
+import { Empty, Filter, ListTools, SearchBox, useListPage } from '../../records'
 import { Import } from '../import/Import'
 import { ProductForm } from './ProductForm'
 import { ProductPage } from './ProductPage'
-import { Level, type Product, useProductLists } from './shared'
+import { Level, type Product, Thumb, useProductLists } from './shared'
 
 export default function Products() {
   const { can } = useApp()
@@ -35,16 +35,15 @@ function ProductTable() {
   return (
     <>
       <PageTitle action={rows && (rows.length > 0 || narrowed) && <div className="flex flex-wrap gap-3">{add}</div>}>{t('entity_product')}</PageTitle>
-      <div className="mb-4 flex flex-wrap gap-3">
-        <SearchBox value={text} onChange={setText} hint={t('search_products')} />
+      <ListTools on={['category', 'brand', 'active'].filter(value).length} search={<SearchBox value={text} onChange={setText} hint={t('search_products')} />}>
         {categories.length > 0 && <Filter label={t('category')} value={value('category')} onChange={(v) => filter('category', v)} options={[{ value: '', label: t('all_categories') }, ...categories]} />}
         {(lists?.brands.length ?? 0) > 0 && <Filter label={t('brand')} value={value('brand')} onChange={(v) => filter('brand', v)} options={[{ value: '', label: t('all_brands') }, ...lists!.brands.map((b) => ({ value: String(b.id), label: b.name }))]} />}
         <Filter label={t('show')} value={value('active')} onChange={(v) => filter('active', v)} options={[{ value: '', label: t('sold_now') }, { value: '0', label: t('not_sold_now') }]} />
-      </div>
+      </ListTools>
       {list.error ? <LoadError error={list.error} onRetry={() => void list.refetch()} /> : !rows ? <Loading /> : rows.length === 0 ? (
-        narrowed ? <Empty>{t('nothing_matches')}</Empty> : <Empty action={add}><p className="text-xl font-semibold">{t('no_products')}</p><p className="mt-1 text-soft">{t('no_products_about')}</p></Empty>
+        narrowed ? <Empty>{t('nothing_matches')}</Empty> : <Empty icon="package" action={add}><p className="text-xl font-semibold text-heading">{t('no_products')}</p><p className="mt-1 text-soft">{t('no_products_about')}</p></Empty>
       ) : (
-        <DataList label={t('entity_product')} fields={config.fields.product} rows={rows} href={(p) => `/products/${p.id}`} state={{ from: search }}
+        <DataList label={t('entity_product')} fields={config.fields.product} rows={rows} href={(p) => `/products/${p.id}`} state={{ from: search }} lead={(p) => <Thumb product={p} />}
           extra={rows[0]!.stock ? [{ key: 'stock', label: t('stock'), numeric: true, render: (p) => p.stock && <Level level={p.stock} unit={p.values.unit as string} /> }] : []} />
       )}
       {list.data && <Pager meta={list.data.meta} onPage={setPage} />}

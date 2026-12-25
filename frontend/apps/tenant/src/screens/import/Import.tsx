@@ -29,6 +29,8 @@ export function Import({ kind }: { kind: Kind }) {
   )
 }
 
+const Step = ({ n }: { n: number }) => <span aria-hidden className="figures grid size-10 shrink-0 place-items-center rounded-full bg-carbon-wash text-lg font-semibold text-carbon">{n}</span>
+
 function Choose({ kind, onSent }: { kind: Kind; onSent: (id: number) => void }) {
   const { t } = useLanguage()
   const input = useRef<HTMLInputElement>(null)
@@ -45,17 +47,17 @@ function Choose({ kind, onSent }: { kind: Kind; onSent: (id: number) => void }) 
   return (
     <div className="space-y-4">
       {problem && <Notice tone="bad">{problem}</Notice>}
-      <Panel>
+      <Panel className="flex gap-4"><Step n={1} /><div className="min-w-0">
         <h2 className="text-xl">{t('import_sheet')}</h2>
         <p className="mb-4 mt-1 max-w-2xl text-soft">{t('import_sheet_about')}</p>
         <a href={`/api/v1/imports/sample/${kind}`} download className={buttonLook('plain')}>{t('download_sheet')}</a>
-      </Panel>
-      <Panel>
+      </div></Panel>
+      <Panel className="flex gap-4"><Step n={2} /><div className="min-w-0">
         <h2 className="text-xl">{t('import_send')}</h2>
         <p className="mb-4 mt-1 max-w-2xl text-soft">{t('import_send_about')}</p>
         <input ref={input} type="file" accept=".csv,text/csv" className="sr-only" tabIndex={-1} aria-label={t('choose_file')} onChange={(e) => { const file = e.target.files?.[0]; if (file) send.mutate(file); e.target.value = '' }} />
         <Button busy={send.isPending} onClick={() => input.current?.click()}>{t(send.isPending ? 'sending' : 'choose_file')}</Button>
-      </Panel>
+      </div></Panel>
     </div>
   )
 }
@@ -71,7 +73,7 @@ function Progress({ run, onChanged, onAgain }: { run: Run; onChanged: () => void
     return (
       <Panel>
         <p role="status" className="mb-3 font-medium">{t(run.status === 'checking' ? 'checking_rows' : 'importing_rows', { done: run.position, total: counts.total })}</p>
-        <progress className="h-3 w-full accent-carbon" max={counts.total} value={run.position} aria-label={run.file_name} />
+        <progress className="h-3 w-full overflow-hidden rounded-full accent-carbon" max={counts.total} value={run.position} aria-label={run.file_name} />
         <p className="mt-2 text-soft">{t('import_goes_on')}</p>
       </Panel>
     )

@@ -9,8 +9,10 @@ use App\Support\ApiProblem;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
@@ -97,6 +99,21 @@ class AdminAuthController
         }
         $admin->forceFill(['totp_confirmed_at' => now()])->save();
         $this->audit->record('admin.authenticator_set', $admin);
+
+        return $this->payload($admin);
+    }
+
+    /** A new password, from inside the console. Every other place this administrator is signed in is signed out. */
+    public function changePassword(Request $request): JsonResponse
+    {
+        $admin = $request->user();
+        $data = $request->validate([
+            'current_password' => ['required', 'current_password:platform'],
+            'password' => ['required', 'confirmed', 'different:current_password', Password::min(12)->letters()->numbers()],
+        ]);
+        $admin->forceFill(['password' => $data['password'], 'remember_token' => null])->save();
+        DB::table('platform_sessions')->where('user_id', $admin->id)->where('id', '!=', $request->session()->getId())->delete();
+        $this->audit->record('admin.password_changed', $admin);
 
         return $this->payload($admin);
     }

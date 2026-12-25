@@ -1,18 +1,8 @@
-import { type Browser, expect, test } from '@playwright/test'
-import { CONSOLE, PASSWORD, register } from './helpers'
-
-async function openConsole(browser: Browser) {
-  const page = await (await browser.newContext({ baseURL: CONSOLE })).newPage()
-  await page.goto('/')
-  await page.getByLabel('Email').fill('admin@example.test')
-  await page.getByLabel('Password').fill(PASSWORD)
-  await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible()
-  return page
-}
+import { expect, test } from '@playwright/test'
+import { openConsole, openSettings, register, signIn } from './helpers'
 
 test('suspending a business shuts it out while in use, and activating lets it back', async ({ page, browser }) => {
-  const { name } = await register(page, { industry: 'Warehouse', name: `Depot ${Date.now()}` })
+  const { name, email } = await register(page, { industry: 'Warehouse', name: `Depot ${Date.now()}` })
   const admin = await openConsole(browser)
   await admin.getByRole('link', { name: 'Businesses', exact: true }).first().click()
   await admin.getByLabel('Search').fill(name)
@@ -20,13 +10,17 @@ test('suspending a business shuts it out while in use, and activating lets it ba
   await admin.getByRole('button', { name: 'Suspend' }).click()
   await admin.getByLabel('Reason').fill('Test of suspension')
   await admin.getByRole('dialog').getByRole('button', { name: 'Suspend' }).click()
+  // The reason also stands in the dialog's own box until the server has answered.
+  await expect(admin.getByRole('dialog')).toHaveCount(0)
   await expect(admin.getByText('Test of suspension')).toBeVisible()
 
-  await page.getByRole('link', { name: 'Fields', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'This account cannot be opened now' })).toBeVisible()
+  await page.getByRole('link', { name: 'Settings', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Sign in to Your Business' })).toBeVisible()
+  await signIn(page, email)
+  await expect(page.getByRole('alert')).toContainText('This business account is not active')
   await admin.getByRole('button', { name: 'Activate' }).click()
-  await expect(admin.getByText('Active', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(admin.getByText('On trial', { exact: true })).toBeVisible()
+  await signIn(page, email)
   await expect(page.getByRole('navigation', { name: 'Menu' })).toBeVisible()
 })
 
@@ -54,7 +48,7 @@ test('a new industry and a new field made in the console reach a new business, w
   await register(page, { industry })
   await expect(page.getByRole('columnheader', { name: 'Expiry' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Your product form' }).getByText('Track batches and expiry')).toBeVisible()
-  await expect(page.getByLabel(new RegExp(field))).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Your product form' }).getByText(field)).toBeVisible()
 })
 
 test('support looks inside only with the owner’s permission, and the owner sees it', async ({ page, browser }) => {
@@ -65,7 +59,7 @@ test('support looks inside only with the owner’s permission, and the owner see
   await admin.getByRole('link', { name }).click()
   await expect(admin.getByRole('button', { name: 'Open for support' })).toBeDisabled()
 
-  await page.getByRole('link', { name: 'Business', exact: true }).click()
+  await openSettings(page, 'Business')
   await page.getByRole('switch', { name: 'Let support look at my settings' }).click()
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByText('Saved')).toBeVisible()

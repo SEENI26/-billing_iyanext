@@ -34,7 +34,7 @@ export interface EffectiveConfig {
   document_types: ({ key: string } & Labelled)[]
   widgets: ({ key: string } & Labelled)[]
   permissions: string[]
-  business: { name: string; status: string; trial_ends_at: string | null; has_logo: boolean }
+  business: { name: string; code: string; status: string; currency: string; timezone: string; today: string; ends_on: string | null; ends_soon: boolean; has_logo: boolean }
 }
 
 export interface PageMeta { page: number; pages: number; total: number }

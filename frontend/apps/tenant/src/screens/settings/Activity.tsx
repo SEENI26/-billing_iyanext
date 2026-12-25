@@ -1,7 +1,8 @@
-import { LoadError, Loading, type PageMeta, PageTitle, Pager, Tag, useLanguage } from '@iyanext/ui'
+import { Avatar, LoadError, Loading, type PageMeta, PageTitle, Pager, Tabs, Tag, useLanguage } from '@iyanext/ui'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '../../api'
+import { Empty } from '../../records'
 import { deviceName } from '../Account'
 
 interface Entry { id: number; action: string; actor_name: string | null; after: Record<string, unknown> | null; before: Record<string, unknown> | null; created_at: string }
@@ -22,16 +23,17 @@ export default function Activity() {
   return (
     <>
       <PageTitle about={t('activity_about')}>{t('activity')}</PageTitle>
-      <div role="tablist" aria-label={t('activity')} className="mb-5 flex gap-1">
-        {(['activity', 'login-history'] as const).map((x) => <button key={x} type="button" role="tab" aria-selected={x === tab} onClick={() => { setTab(x); setPage(1) }} className={`min-h-11 rounded-control px-4 ${x === tab ? 'bg-carbon font-semibold text-white' : 'text-carbon hover:bg-carbon-wash'}`}>{t(x === 'activity' ? 'changes' : 'sign_ins')}</button>)}
-      </div>
-      {list.error ? <LoadError error={list.error} onRetry={() => void list.refetch()} /> : !rows ? <Loading /> : rows.length === 0 ? <p className="py-6 text-soft">{t('nothing_yet')}</p> : (
-        <ul className="divide-y divide-rule rounded-control bg-white">
+      <Tabs label={t('activity')} value={tab} onChange={(x) => { setTab(x); setPage(1) }} tabs={[{ key: 'activity', label: t('changes') }, { key: 'login-history', label: t('sign_ins') }]} />
+      {list.error ? <LoadError error={list.error} onRetry={() => void list.refetch()} /> : !rows ? <Loading /> : rows.length === 0 ? <Empty icon="history">{t('nothing_yet')}</Empty> : (
+        <ul className="card divide-y divide-rule">
           {rows.map((row) => (
-            <li key={row.id} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-4 py-3 sm:px-6">
-              {'action' in row ? <div><p><span className="font-semibold">{row.actor_name ?? t('system')}</span> {t(`did_${row.action}`)}</p>{detail(row) && <p className="break-words text-soft">{detail(row)}</p>}</div>
-                : <div><p><span className="font-semibold">{row.user_name}</span> <Tag tone={row.outcome === 'success' ? 'good' : 'bad'}>{t(`outcome_${row.outcome}`)}</Tag></p><p className="figures text-soft">{deviceName(row.user_agent, t('unknown_device'))}{row.ip_address && `, ${row.ip_address}`}</p></div>}
+            <li key={row.id} className="flex items-start gap-3 px-4 py-3.5 sm:px-6">
+              <Avatar name={('action' in row ? row.actor_name : row.user_name) ?? t('system')} />
+              <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-6 gap-y-0.5">
+              {'action' in row ? <div className="min-w-0"><p><span className="font-semibold">{row.actor_name ?? t('system')}</span> {t(`did_${row.action}`)}</p>{detail(row) && <p className="break-words text-soft">{detail(row)}</p>}</div>
+                : <div className="min-w-0"><p><span className="font-semibold">{row.user_name}</span> <Tag tone={row.outcome === 'success' ? 'good' : 'bad'}>{t(`outcome_${row.outcome}`)}</Tag></p><p className="figures text-soft">{deviceName(row.user_agent, t('unknown_device'))}{row.ip_address && `, ${row.ip_address}`}</p></div>}
               <time className="figures text-soft" dateTime={row.created_at}>{date(row.created_at, true)}</time>
+              </div>
             </li>
           ))}
         </ul>

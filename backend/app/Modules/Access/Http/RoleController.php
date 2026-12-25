@@ -3,6 +3,7 @@
 namespace App\Modules\Access\Http;
 
 use App\Modules\Access\Models\Role;
+use App\Modules\Access\OwnRecords;
 use App\Modules\Access\PermissionChecker;
 use App\Modules\Audit\AuditLogger;
 use App\Modules\Identity\Models\Invitation;
@@ -38,7 +39,7 @@ class RoleController
     public function store(Request $request): JsonResponse
     {
         $data = $this->validated($request);
-        $this->mustHold($request->user(), $data['permissions']);
+        $this->mustHold($request->user(), $data['permissions'], $data['data_access'] ?? 'all');
 
         $role = Role::create(['key' => 'custom_'.Str::lower(Str::random(10))] + $data);
         $this->audit->record('role.created', $role, [], $data);
@@ -52,11 +53,11 @@ class RoleController
         $data = $this->validated($request);
         $current = $this->checker->expand($role->permissions);
         // Changing a stronger role, even to weaken it, is for people who hold all of it.
-        $this->mustHold($request->user(), [...$data['permissions'], ...array_intersect($current, $this->checker->available())]);
+        $this->mustHold($request->user(), [...$data['permissions'], ...array_intersect($current, $this->checker->available())], in_array('all', [$role->data_access, $data['data_access'] ?? null], true) ? 'all' : 'own');
 
         // Permissions of modules that are off are not on the screen; keep them.
         $data['permissions'] = array_values(array_unique([...$data['permissions'], ...array_diff($current, $this->checker->available())]));
-        $before = ['name' => $role->name, 'permissions' => $current];
+        $before = ['name' => $role->name, 'permissions' => $current, 'data_access' => $role->data_access];
         $role->update($data);
         $this->audit->record('role.updated', $role, $before, $data);
 
@@ -66,7 +67,7 @@ class RoleController
     public function destroy(Request $request, Role $role): JsonResponse
     {
         $this->mustNotBeOwner($role);
-        $this->mustHold($request->user(), array_intersect($this->checker->expand($role->permissions), $this->checker->available()));
+        $this->mustHold($request->user(), array_intersect($this->checker->expand($role->permissions), $this->checker->available()), $role->data_access);
         if (User::whereHas('roles', fn ($q) => $q->whereKey($role->id))->exists()) {
             throw new ApiProblem('role_in_use', __('Move the people in this role to another role first.'));
         }
@@ -85,13 +86,14 @@ class RoleController
         return $request->validate([
             'name' => ['required', 'string', 'max:100'], 'name_ta' => ['nullable', 'string', 'max:100'],
             'permissions' => ['present', 'array', 'list'], 'permissions.*' => ['string', Rule::in($this->checker->available())],
+            'data_access' => ['sometimes', Rule::in(['all', 'own'])],
         ]);
     }
 
     /** Nobody can hand out more than they have. */
-    private function mustHold(User $actor, array $permissions): void
+    private function mustHold(User $actor, array $permissions, string $dataAccess = 'own'): void
     {
-        if (array_diff($permissions, $this->checker->for($actor)) !== []) {
+        if (array_diff($permissions, $this->checker->for($actor)) !== [] || ($dataAccess === 'all' && OwnRecords::only($actor))) {
             throw new AuthorizationException;
         }
     }
@@ -105,6 +107,6 @@ class RoleController
 
     private function payload(Role $role): array
     {
-        return $role->only(['id', 'name', 'name_ta', 'is_owner']) + ['permissions' => array_values(array_intersect($this->checker->available(), $this->checker->expand($role->permissions)))];
+        return $role->only(['id', 'name', 'name_ta', 'is_owner', 'data_access']) + ['permissions' => array_values(array_intersect($this->checker->available(), $this->checker->expand($role->permissions)))];
     }
 }

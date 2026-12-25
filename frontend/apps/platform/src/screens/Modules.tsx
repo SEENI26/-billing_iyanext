@@ -1,4 +1,5 @@
 import { ApiError, Button, Dialog, type Entity, Field, type FieldType, Notice, PageTitle, Tag } from '@iyanext/ui'
+import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { api, problemOf, useAct } from '../api'
 import { type Catalogue, type CatalogueField, type CatalogueModule, useCatalogue } from '../catalogue'
@@ -20,11 +21,11 @@ export function Modules() {
         <>
           {[...new Set(c.data.map((m) => m.group))].map((group) => (
             <section key={group} className="mb-8">
-              <h2 className="mb-2 text-xl">{GROUPS[group] ?? group}</h2>
-              <div className="divide-y divide-rule rounded-control bg-white">
+              <h2 className="mb-3 text-xl">{GROUPS[group] ?? group}</h2>
+              <div className="card divide-y divide-rule overflow-hidden">
                 {c.data.filter((m) => m.group === group).map((m) => (
                   <details key={m.key} className="group">
-                    <summary className="flex cursor-pointer flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 sm:px-6"><span className="font-semibold">{m.name}</span>{!m.is_active && <Tag tone="warn">Off for everyone</Tag>}{!m.is_built && <Tag>Not built yet</Tag>}{m.requires_gstin && <Tag>Needs a GSTIN</Tag>}<span className="ml-auto text-soft">{m.fields.length} {m.fields.length === 1 ? 'field' : 'fields'}</span></summary>
+                    <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3.5 transition-colors hover:bg-carbon-wash/60 focus-visible:-outline-offset-2 sm:px-6 [&::-webkit-details-marker]:hidden"><span className="font-semibold">{m.name}</span>{!m.is_active && <Tag tone="warn">Off for everyone</Tag>}{!m.is_built && <Tag>Not built yet</Tag>}{m.requires_gstin && <Tag>Needs a GSTIN</Tag>}<span className="ml-auto flex items-center gap-3 whitespace-nowrap text-soft">{m.fields.length} {m.fields.length === 1 ? 'field' : 'fields'}<ChevronDown size={18} aria-hidden className="shrink-0 transition-transform group-open:rotate-180" /></span></summary>
                     <div className="space-y-3 px-4 pb-4 sm:px-6">
                       <p className="text-soft">{m.description}</p>
                       <ul>{m.fields.map((f) => <li key={f.id} className="flex flex-wrap items-center gap-x-4 border-t border-rule py-1"><span className="min-w-44 flex-1">{f.label} <span className="text-soft">{f.label_ta}</span></span><span className="text-soft">{ENTITIES[f.entity]}, {TYPES[f.type].toLowerCase()}{f.is_required && ', must fill'}</span><Button look="quiet" onClick={() => setEditing({ field: f, of: m })} aria-label={`Edit field ${f.label}`}>Edit</Button></li>)}</ul>

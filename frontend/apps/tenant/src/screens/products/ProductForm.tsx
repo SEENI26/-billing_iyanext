@@ -1,4 +1,4 @@
-import { DynamicForm, LoadError, Loading, PageTitle, Panel, useLanguage, useToast } from '@iyanext/ui'
+import { DynamicForm, LoadError, Loading, PageTitle, useLanguage, useToast } from '@iyanext/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
@@ -9,6 +9,11 @@ import { type Product, useProductLists } from './shared'
 
 /** Usually the same for the next product on the shelf. */
 const KEPT = ['category', 'brand', 'unit', 'gst_rate']
+const SECTIONS = [
+  { name: 'section_basics', keys: ['name', 'code', 'barcode', 'category', 'subcategory', 'brand', 'unit', 'is_service'] },
+  { name: 'section_price', keys: ['selling_price', 'purchase_price', 'mrp', 'wholesale_price', 'wholesale_min_qty', 'gst_rate', 'hsn_sac'] },
+  { name: 'stock', keys: ['opening_stock', 'min_stock', 'max_stock', 'track_batches', 'expiry_alert_days', 'track_serials'] },
+]
 const unique = (names: string[]) => [...new Map(names.map((n) => [n.toLowerCase(), n])).values()]
 
 export function ProductForm() {
@@ -40,11 +45,9 @@ export function ProductForm() {
     <>
       <BackLink to={id ? `/products/${id}` : '/products'} record={Boolean(id)} />
       <PageTitle>{id ? t('edit_person', { name: String(product.data!.values.name) }) : t('add_product')}</PageTitle>
-      <Panel>
-        <DynamicForm key={`${id}-${next.round}`} fields={config.fields.product} omit={id ? ['opening_stock'] : []} defaultValues={id ? product.data!.values : next.values} {...(suggestions ? { suggestions } : {})}
+        <DynamicForm sections={SECTIONS.map(({ name, keys }) => ({ title: t(name), keys }))} key={`${id}-${next.round}`} fields={config.fields.product} omit={id ? ['opening_stock'] : []} defaultValues={id ? product.data!.values : next.values} {...(suggestions ? { suggestions } : {})}
           onSubmit={async (values) => { const saved = await save(values); void navigate(`/products/${saved.id}`, { replace: true, state }) }}
           {...(id ? {} : { second: { label: t('save_and_add'), onSubmit: async (values) => { await save(values); setNext((n) => ({ round: n.round + 1, values: Object.fromEntries(KEPT.map((k) => [k, values[k]])) })); window.scrollTo(0, 0) } } })} />
-      </Panel>
     </>
   )
 }

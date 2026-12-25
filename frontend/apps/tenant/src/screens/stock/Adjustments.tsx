@@ -18,10 +18,10 @@ export function Adjustments({ waiting }: { waiting?: boolean }) {
   const approve = useAct((id: number) => api.post(`/stock/adjustments/${id}/approve`), { said: t('approved') })
   if (list.error) return <LoadError error={list.error} onRetry={() => void list.refetch()} />
   if (!list.data) return <Loading />
-  if (list.data.data.length === 0) return <Empty>{t(waiting ? 'nothing_waiting' : 'no_corrections')}</Empty>
+  if (list.data.data.length === 0) return <Empty icon="clipboard">{t(waiting ? 'nothing_waiting' : 'no_corrections')}</Empty>
   return (
     <>
-      <ul className="divide-y divide-rule rounded-control bg-white">
+      <ul className="card divide-y divide-rule">
         {list.data.data.map((a) => (
           <li key={a.id} className="px-4 py-4 sm:px-6">
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">

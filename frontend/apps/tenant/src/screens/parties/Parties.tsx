@@ -1,9 +1,9 @@
-import { buttonLook, DataList, DynamicForm, LoadError, Loading, PageTitle, Pager, Panel, useLanguage, useToast } from '@iyanext/ui'
+import { Avatar, buttonLook, DataList, DynamicForm, LoadError, Loading, PageTitle, Pager, useLanguage, useToast } from '@iyanext/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router'
 import { api, read } from '../../api'
 import { useApp } from '../../session'
-import { BackLink, Empty, Filter, refreshRecords, SearchBox, useListPage } from '../../records'
+import { BackLink, Empty, Filter, ListTools, refreshRecords, SearchBox, useListPage } from '../../records'
 import { Import } from '../import/Import'
 import { PartyPage } from './PartyPage'
 
@@ -39,17 +39,22 @@ function PartyTable({ entity }: { entity: Entity }) {
   return (
     <>
       <PageTitle action={rows && (rows.length > 0 || narrowed) && <div className="flex flex-wrap gap-3">{add}</div>}>{t(`entity_${entity}`)}</PageTitle>
-      <div className="mb-4 flex flex-wrap gap-3">
-        <SearchBox value={text} onChange={setText} hint={t('search_parties')} />
+      <ListTools on={value('active') ? 1 : 0} search={<SearchBox value={text} onChange={setText} hint={t('search_parties')} />}>
         <Filter label={t('show')} value={value('active')} onChange={(v) => filter('active', v)} options={[{ value: '', label: t('in_use') }, { value: '0', label: t('not_in_use') }]} />
-      </div>
+      </ListTools>
       {list.error ? <LoadError error={list.error} onRetry={() => void list.refetch()} /> : !rows ? <Loading /> : rows.length === 0 ? (
-        narrowed ? <Empty>{t('nothing_matches')}</Empty> : <Empty action={add}><p className="text-xl font-semibold">{t(`no_${entity}s`)}</p><p className="mt-1 text-soft">{t(`no_${entity}s_about`)}</p></Empty>
-      ) : <DataList label={t(`entity_${entity}`)} fields={config.fields[entity]} rows={rows} href={(p) => `${path}/${p.id}`} state={{ from: search }} />}
+        narrowed ? <Empty>{t('nothing_matches')}</Empty> : <Empty icon={entity === 'customer' ? 'users' : 'truck'} action={add}><p className="text-xl font-semibold text-heading">{t(`no_${entity}s`)}</p><p className="mt-1 text-soft">{t(`no_${entity}s_about`)}</p></Empty>
+      ) : <DataList label={t(`entity_${entity}`)} fields={config.fields[entity]} rows={rows} href={(p) => `${path}/${p.id}`} state={{ from: search }} lead={(p) => <Avatar name={String(p.values.name)} />} />}
       {list.data && <Pager meta={list.data.meta} onPage={setPage} />}
     </>
   )
 }
+
+const SECTIONS = [
+  { name: 'section_contact', keys: ['name', 'mobile', 'email'] },
+  { name: 'address', keys: ['billing_address', 'shipping_address', 'address', 'city', 'district', 'pin_code'] },
+  { name: 'module_group_compliance', keys: ['gstin', 'state_code'] },
+]
 
 function PartyForm({ entity }: { entity: Entity }) {
   const { t } = useLanguage()
@@ -71,14 +76,12 @@ function PartyForm({ entity }: { entity: Entity }) {
     <>
       <BackLink to={id ? `${path}/${id}` : path} record={Boolean(id)} />
       <PageTitle>{id ? t('edit_person', { name: String(party.data!.values.name) }) : t(`add_${entity}`)}</PageTitle>
-      <Panel>
-        <DynamicForm fields={fields} derive={derive} {...(id ? { defaultValues: party.data!.values } : {})} onSubmit={async (values) => {
+        <DynamicForm fields={fields} sections={SECTIONS.map(({ name, keys }) => ({ title: t(name), keys }))} derive={derive} {...(id ? { defaultValues: party.data!.values } : {})} onSubmit={async (values) => {
           const saved = (await (id ? api.put<{ data: Party }>(`${path}/${id}`, values) : api.post<{ data: Party }>(path, values))).data.data
           toast.show(t('saved'))
           await refreshRecords()
           void navigate(`${path}/${saved.id}`, { replace: true, state })
         }} />
-      </Panel>
     </>
   )
 }
