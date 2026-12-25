@@ -63,6 +63,7 @@ class BusinessProfile
     public static function messages(): array
     {
         return [
+            'required' => __('Please fill this in.'),
             'mobile.regex' => __('Enter a 10-digit Indian mobile number.'),
             'pin_code.regex' => __('Enter a 6-digit PIN code.'),
             'gstin.required_unless' => __('Enter the GSTIN, or choose Unregistered.'),

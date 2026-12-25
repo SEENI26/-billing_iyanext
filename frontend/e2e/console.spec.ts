@@ -1,15 +1,5 @@
-import { type Browser, expect, test } from '@playwright/test'
-import { CONSOLE, PASSWORD, register } from './helpers'
-
-async function openConsole(browser: Browser) {
-  const page = await (await browser.newContext({ baseURL: CONSOLE })).newPage()
-  await page.goto('/')
-  await page.getByLabel('Email').fill('admin@example.test')
-  await page.getByLabel('Password').fill(PASSWORD)
-  await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible()
-  return page
-}
+import { expect, test } from '@playwright/test'
+import { openConsole, register } from './helpers'
 
 test('suspending a business shuts it out while in use, and activating lets it back', async ({ page, browser }) => {
   const { name } = await register(page, { industry: 'Warehouse', name: `Depot ${Date.now()}` })

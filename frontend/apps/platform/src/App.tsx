@@ -1,5 +1,5 @@
 import { ApiError, LoadError, Loading } from '@iyanext/ui'
-import { Building2, ClipboardList, Factory, Layers3, LifeBuoy, LogOut, Menu, PanelsTopLeft, ScrollText, X } from 'lucide-react'
+import { Building2, ClipboardList, Factory, Layers3, LifeBuoy, LogOut, Menu, PanelsTopLeft, ScrollText, SlidersHorizontal, X } from 'lucide-react'
 import { type ComponentType, useEffect, useState } from 'react'
 import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router'
 import { api, queryClient, useMe } from './api'
@@ -11,13 +11,15 @@ import { Industries } from './screens/Industries'
 import { Modules } from './screens/Modules'
 import { Overview } from './screens/Overview'
 import { Plans } from './screens/Plans'
+import { Settings } from './screens/Settings'
+import { Setup } from './screens/Setup'
 import { Support, SupportSession } from './screens/Support'
 
 type Link = [to: string, name: string, Icon: ComponentType<{ size?: number; strokeWidth?: number; 'aria-hidden'?: boolean }>]
 /** The console in three groups: what is running, how it is set up, and what was done. */
 const GROUPS: [name: string, links: Link[]][] = [
   ['Running', [['/', 'Overview', PanelsTopLeft], ['/businesses', 'Businesses', Building2], ['/support', 'Support access', LifeBuoy]]],
-  ['Set-up', [['/plans', 'Plans', ClipboardList], ['/industries', 'Industries', Factory], ['/modules', 'Modules and fields', Layers3]]],
+  ['Set-up', [['/plans', 'Plans', ClipboardList], ['/industries', 'Industries', Factory], ['/modules', 'Modules and fields', Layers3], ['/settings', 'Settings', SlidersHorizontal]]],
   ['Records', [['/audit', 'Audit log', ScrollText]]],
 ]
 
@@ -71,10 +73,13 @@ export function App() {
           <Routes>
             <Route path="/" element={<Overview />} />
             <Route path="/businesses" element={<Businesses />} />
+            <Route path="/businesses/new" element={<Setup />} />
             <Route path="/businesses/:id" element={<Business />} />
+            <Route path="/businesses/:id/setup/:step?" element={<Setup />} />
             <Route path="/plans" element={<Plans />} />
             <Route path="/industries" element={<Industries />} />
             <Route path="/modules" element={<Modules />} />
+            <Route path="/settings" element={<Settings />} />
             <Route path="/audit" element={<AuditLog />} />
             <Route path="/support" element={<Support />} />
             <Route path="/support/:id" element={<SupportSession />} />

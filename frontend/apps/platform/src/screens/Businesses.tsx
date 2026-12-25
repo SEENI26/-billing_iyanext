@@ -1,4 +1,4 @@
-import { Field, type PageMeta, PageTitle, Pager } from '@iyanext/ui'
+import { buttonLook, Field, type PageMeta, PageTitle, Pager } from '@iyanext/ui'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -22,7 +22,7 @@ export function Businesses() {
   )
   return (
     <>
-      <PageTitle>Businesses</PageTitle>
+      <PageTitle action={<Link to="/businesses/new" className={buttonLook()}>New business</Link>}>Businesses</PageTitle>
       <div className="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Field label="Search">{(p) => <input {...p} type="search" className="control" placeholder="Name, mobile, email, GSTIN or ID" value={q} onChange={(e) => setQ(e.target.value)} />}</Field>
         {pick('Status', 'state', [...Object.entries(STATE), ['ending_soon', 'Ending soon']])}

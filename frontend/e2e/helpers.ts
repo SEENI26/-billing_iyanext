@@ -1,6 +1,6 @@
 import english from '../packages/ui/src/i18n/en.json' with { type: 'json' }
 import tamil from '../packages/ui/src/i18n/ta.json' with { type: 'json' }
-import { expect, type Page } from '@playwright/test'
+import { type Browser, expect, type Page } from '@playwright/test'
 
 export const PASSWORD = 'browser-tests-1'
 let count = 0
@@ -48,6 +48,17 @@ export async function signIn(page: Page, login: string, password = PASSWORD) {
 
 /** Where the platform console runs. */
 export const CONSOLE = `http://localhost:${Number(process.env.E2E_PORT) + 1}`
+
+export async function openConsole(browser: Browser) {
+  const page = await (await browser.newContext({ baseURL: CONSOLE })).newPage()
+  await page.goto('/')
+  await page.getByLabel('Email').fill('admin@example.test')
+  await page.getByLabel('Password').fill(PASSWORD)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible()
+  return page
+}
+
 
 /** Prepares records the way the screens would, for journeys that are about something else. */
 export const send = <T = { id: number }>(page: Page, method: 'POST' | 'PUT', path: string, body: object) => page.evaluate(async ({ method, path, body }) => {
