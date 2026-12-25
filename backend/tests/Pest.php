@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Access\Models\Role;
+use App\Modules\Identity\IdentityLookup;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\RegistrationService;
 use App\Modules\IndustryConfig\Models\State;
@@ -38,6 +39,12 @@ function makeUser(Tenant $tenant, array $overrides = []): User
     ]));
 }
 
+/** The business a person works in, for people who work in one. */
+function tenantOf(User $user): Tenant
+{
+    return app(IdentityLookup::class)->businessesOf($user)->sole();
+}
+
 /** The sign-up form, filled in. */
 function registration(array $overrides = []): array
 {
@@ -60,7 +67,7 @@ function registerBusiness(string $industry = 'stationery', array $overrides = []
 /** A person in a business with one of its starting roles, or with exactly these permissions. */
 function staffMember(User $owner, string|array $role): User
 {
-    $tenant = Tenant::find($owner->tenant_id);
+    $tenant = tenantOf($owner);
     $person = makeUser($tenant);
     asTenant($tenant, fn () => $person->roles()->attach(is_string($role)
         ? Role::where('key', $role)->value('id')

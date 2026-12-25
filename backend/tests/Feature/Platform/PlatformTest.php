@@ -5,7 +5,6 @@ use App\Modules\Audit\Models\PlatformAuditLog;
 use App\Modules\IndustryConfig\Models\FieldDefinition;
 use App\Modules\IndustryConfig\Models\TenantModule;
 use App\Modules\Platform\Models\PlatformAdmin;
-use App\Modules\Tenancy\Models\Tenant;
 use Database\Seeders\CatalogueSeeder;
 use Illuminate\Support\Facades\Route;
 use PragmaRX\Google2FA\Google2FA;
@@ -14,7 +13,7 @@ beforeEach(function () {
     $this->seed(CatalogueSeeder::class);
     $this->admin = PlatformAdmin::create(['name' => 'Asha', 'email' => 'asha@platform.test', 'password' => 'Platform12345']);
     $this->owner = registerBusiness('medical');
-    $this->tenant = Tenant::find($this->owner->tenant_id);
+    $this->tenant = tenantOf($this->owner);
     $this->asAdmin = fn () => $this->actingAs($this->admin, 'platform');
     $this->url = "/api/v1/platform/businesses/{$this->tenant->id}";
 });
@@ -106,7 +105,7 @@ it('suspends with a reason, shuts the business out, and lets it back in', functi
 });
 
 it('extends a trial and switches a module on for one business only', function () {
-    $other = Tenant::find(registerBusiness('medical')->tenant_id);
+    $other = tenantOf(registerBusiness('medical'));
     ($this->asAdmin)();
     $this->postJson("$this->url/extend-trial", ['until' => now()->subDay()->toDateString()])->assertUnprocessable();
     $this->postJson("$this->url/extend-trial", ['until' => now()->addDays(40)->toDateString()])->assertNoContent();

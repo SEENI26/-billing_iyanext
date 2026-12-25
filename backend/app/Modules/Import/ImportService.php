@@ -4,6 +4,7 @@ namespace App\Modules\Import;
 
 use App\Modules\Audit\AuditLogger;
 use App\Modules\Identity\Models\User;
+use App\Modules\Tenancy\TenantContext;
 use App\Support\ApiProblem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -15,7 +16,7 @@ class ImportService
 
     private const BATCH = 200;
 
-    public function __construct(private RowImporter $rows, private AuditLogger $audit) {}
+    public function __construct(private RowImporter $rows, private AuditLogger $audit, private TenantContext $context) {}
 
     /** Keeps the file and has it checked. A file that cannot be used at all is refused here. */
     public function start(string $kind, string $bytes, string $name, User $by): ImportRun
@@ -31,7 +32,7 @@ class ImportService
         }
         [, $ignored] = $this->rows->columns($kind, $csv->headings(), $by);
 
-        $path = "tenants/{$by->tenant_id}/imports/".bin2hex(random_bytes(16)).'.csv';
+        $path = "tenants/{$this->context->id()}/imports/".bin2hex(random_bytes(16)).'.csv';
         Storage::disk('local')->put($path, $bytes);
         $run = ImportRun::create(['user_id' => $by->id, 'kind' => $kind, 'status' => 'checking', 'file_path' => $path, 'file_name' => mb_substr($name, 0, 255), 'ignored' => $ignored, 'total' => $total]);
         ProcessImport::dispatch($run->id);

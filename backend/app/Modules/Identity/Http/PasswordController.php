@@ -2,10 +2,9 @@
 
 namespace App\Modules\Identity\Http;
 
+use App\Modules\Identity\IdentityLookup;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\SessionManager;
-use App\Modules\Tenancy\Models\Tenant;
-use App\Modules\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
@@ -15,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 
 class PasswordController
 {
-    public function __construct(private SessionManager $sessions, private TenantContext $context) {}
+    public function __construct(private SessionManager $sessions, private IdentityLookup $identity) {}
 
     public function forgot(Request $request): JsonResponse
     {
@@ -32,7 +31,7 @@ class PasswordController
         $data['email'] = mb_strtolower($data['email']);
 
         $status = Password::reset($data + ['password_confirmation' => $request->input('password_confirmation')], function (User $user, string $password) {
-            $this->context->run(Tenant::findOrFail($user->tenant_id), fn () => $this->store($user, $password));
+            $this->identity->asMember($user, fn () => $this->store($user, $password));
             $this->sessions->endAll($user);
         });
 

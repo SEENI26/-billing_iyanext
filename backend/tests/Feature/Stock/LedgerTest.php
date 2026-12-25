@@ -5,7 +5,6 @@ use App\Modules\Stock\Models\StockBalance;
 use App\Modules\Stock\Models\StockMovement;
 use App\Modules\Stock\MovementKind;
 use App\Modules\Stock\StockService;
-use App\Modules\Tenancy\Models\Tenant;
 use App\Support\ApiProblem;
 use Database\Seeders\CatalogueSeeder;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 beforeEach(function () {
     $this->seed(CatalogueSeeder::class);
     $this->owner = registerBusiness('grocery');
-    $this->tenant = Tenant::find($this->owner->tenant_id);
+    $this->tenant = tenantOf($this->owner);
     $this->in = fn (Closure $do) => asTenant($this->tenant, $do);
     $this->product = fn (array $v = []) => ($this->in)(fn () => app(ProductService::class)->save(null, $v + ['name' => 'Rice', 'unit' => 'Kg', 'selling_price' => '60'], $this->owner));
     $this->move = fn (int $source, array $lines) => ($this->in)(fn () => DB::transaction(fn () => app(StockService::class)->move(MovementKind::Adjustment, 'test', $source, $lines, '2026-12-26')));

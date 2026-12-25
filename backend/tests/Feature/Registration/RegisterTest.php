@@ -58,7 +58,7 @@ it('leaves nothing behind when two people register the same details at once', fu
 })->with([['email', ['mobile' => '9123456780']], ['mobile', ['email' => 'other@shop.test']]]);
 
 it('does not change an existing business when its industry is edited', function () {
-    $tenant = Tenant::find(registerBusiness('stationery')->tenant_id);
+    $tenant = tenantOf(registerBusiness('stationery'));
     $before = app(ConfigResolver::class)->for($tenant)->modules;
     Industry::where('key', 'stationery')->sole()->modules()->syncWithoutDetaching([Module::where('key', 'serial_numbers')->value('id') => ['on_by_default' => true]]);
     app(Catalogue::class)->touch();

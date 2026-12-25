@@ -54,7 +54,7 @@ it('makes a new staff member change the password first', function () {
 
 it('ends an open session when the person is deactivated', function () {
     ($this->login)('owner@shop.test')->assertOk();
-    asTenant($this->tenant, fn () => $this->user->update(['is_active' => false]));
+    asTenant($this->tenant, fn () => $this->user->membership->update(['status' => 'inactive']));
     ($this->fresh)();
     $this->getJson('/api/v1/auth/me')->assertUnauthorized();
 });

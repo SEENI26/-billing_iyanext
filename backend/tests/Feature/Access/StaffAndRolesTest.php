@@ -6,13 +6,12 @@ use App\Modules\Audit\Models\AuditLog;
 use App\Modules\Identity\Models\Session;
 use App\Modules\Identity\Models\User;
 use App\Modules\IndustryConfig\Models\Plan;
-use App\Modules\Tenancy\Models\Tenant;
 use Database\Seeders\CatalogueSeeder;
 
 beforeEach(function () {
     $this->seed(CatalogueSeeder::class);
     $this->owner = registerBusiness('grocery');
-    $this->tenant = Tenant::find($this->owner->tenant_id);
+    $this->tenant = tenantOf($this->owner);
     $this->role = fn (string $key) => asTenant($this->tenant, fn () => Role::where('key', $key)->sole());
     $this->hire = function (string $role, array $o = []) {
         $user = makeUser($this->tenant, $o);

@@ -3,14 +3,13 @@
 use App\Modules\Access\Models\Role;
 use App\Modules\IndustryConfig\EntityFields;
 use App\Modules\IndustryConfig\Models\State;
-use App\Modules\Tenancy\Models\Tenant;
 use Database\Seeders\CatalogueSeeder;
 use Illuminate\Database\Eloquent\Model;
 
 beforeEach(function () {
     $this->seed(CatalogueSeeder::class);
     $this->owner = registerBusiness('ice_cream');
-    $this->tenant = Tenant::find($this->owner->tenant_id);
+    $this->tenant = tenantOf($this->owner);
     $this->in = fn (Closure $do) => asTenant($this->tenant, $do);
 });
 

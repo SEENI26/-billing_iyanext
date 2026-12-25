@@ -3,7 +3,6 @@
 use App\Modules\Audit\Models\AuditLog;
 use App\Modules\IndustryConfig\Models\TenantCustomField;
 use App\Modules\Parties\Models\Customer;
-use App\Modules\Tenancy\Models\Tenant;
 use Database\Seeders\CatalogueSeeder;
 use Illuminate\Database\QueryException;
 
@@ -12,7 +11,7 @@ const GOOD_GSTIN = '33AAPFU0939F1Z2';
 beforeEach(function () {
     $this->seed(CatalogueSeeder::class);
     $this->owner = registerBusiness('stationery');
-    $this->tenant = Tenant::find($this->owner->tenant_id);
+    $this->tenant = tenantOf($this->owner);
     $this->actingAs($this->owner);
     $this->add = fn (array $values, string $kind = 'customers') => $this->postJson("/api/v1/$kind", $values);
 });

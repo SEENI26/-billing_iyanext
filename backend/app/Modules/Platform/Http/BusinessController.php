@@ -2,6 +2,7 @@
 
 namespace App\Modules\Platform\Http;
 
+use App\Modules\Identity\Models\Membership;
 use App\Modules\Identity\Models\User;
 use App\Modules\IndustryConfig\Catalogue;
 use App\Modules\IndustryConfig\ConfigResolver;
@@ -53,7 +54,7 @@ class BusinessController
             ->when($f['plan_id'] ?? null, fn ($q, $v) => $q->where('plan_id', $v))
             ->latest('id')->paginate(25);
 
-        $users = User::withoutGlobalScope(TenantScope::class)->whereIn('tenant_id', $page->pluck('id'))->selectRaw('tenant_id, count(*) as total')->groupBy('tenant_id')->pluck('total', 'tenant_id');
+        $users = Membership::withoutGlobalScope(TenantScope::class)->whereIn('tenant_id', $page->pluck('id'))->selectRaw('tenant_id, count(*) as total')->groupBy('tenant_id')->pluck('total', 'tenant_id');
         $industries = Industry::pluck('name', 'id');
         $plans = Plan::pluck('name', 'id');
 

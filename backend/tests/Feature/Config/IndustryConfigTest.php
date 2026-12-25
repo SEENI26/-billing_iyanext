@@ -7,13 +7,12 @@ use App\Modules\IndustryConfig\Models\FieldDefinition;
 use App\Modules\IndustryConfig\Models\Industry;
 use App\Modules\IndustryConfig\Models\Module;
 use App\Modules\IndustryConfig\Models\Plan;
-use App\Modules\Tenancy\Models\Tenant;
 use Database\Seeders\CatalogueSeeder;
 use Symfony\Component\Finder\Finder;
 
 beforeEach(function () {
     $this->seed(CatalogueSeeder::class);
-    $this->config = fn (string $industry, array $o = []) => app(ConfigResolver::class)->for(Tenant::find(registerBusiness($industry, $o)->tenant_id));
+    $this->config = fn (string $industry, array $o = []) => app(ConfigResolver::class)->for(tenantOf(registerBusiness($industry, $o)));
     $this->labels = fn ($config, string $type = 'tax_invoice') => array_column($config->forPermissions([])['document_columns'][$type], 'label');
     $this->keys = fn ($config, string $entity = 'product') => array_column($config->fields[$entity], 'key');
 });
@@ -61,7 +60,7 @@ it('offers E-Way Bills only with a GSTIN', function () {
 });
 
 it('drops a module the plan leaves out, and one switched off for everyone', function () {
-    $tenant = Tenant::find(registerBusiness('solar')->tenant_id);
+    $tenant = tenantOf(registerBusiness('solar'));
     $resolver = app(ConfigResolver::class);
     expect($resolver->for($tenant)->hasModule('warranty'))->toBeTrue();
 

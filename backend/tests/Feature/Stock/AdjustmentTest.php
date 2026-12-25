@@ -3,7 +3,6 @@
 use App\Modules\Stock\Models\StockMovement;
 use App\Modules\Stock\MovementKind;
 use App\Modules\Stock\StockService;
-use App\Modules\Tenancy\Models\Tenant;
 use Database\Seeders\CatalogueSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -11,7 +10,7 @@ use Illuminate\Support\Str;
 beforeEach(function () {
     $this->seed(CatalogueSeeder::class);
     $this->owner = registerBusiness('grocery');
-    $this->tenant = Tenant::find($this->owner->tenant_id);
+    $this->tenant = tenantOf($this->owner);
     $this->actingAs($this->owner);
     $this->product = fn (array $v = []) => $this->postJson('/api/v1/products', $v + ['name' => 'Rice', 'unit' => 'Kg', 'selling_price' => '60', 'opening_stock' => '10', 'purchase_price' => '40'])->assertCreated()->json('data.id');
     $this->adjust = fn (string $reason, array $lines, array $more = []) => $this->postJson('/api/v1/stock/adjustments', $more + ['client_key' => (string) Str::uuid(), 'reason' => $reason, 'lines' => $lines]);
