@@ -9,7 +9,9 @@ class Role extends Model
 {
     use BelongsToTenant;
 
-    protected $fillable = ['key', 'name', 'name_ta', 'permissions'];
+    protected $fillable = ['key', 'name', 'name_ta', 'permissions', 'data_access'];
+
+    protected $attributes = ['data_access' => 'all'];
 
     protected function casts(): array
     {

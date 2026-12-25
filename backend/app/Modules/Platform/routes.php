@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Platform\Http\AdminAuthController;
+use App\Modules\Platform\Http\AdminSessionController;
 use App\Modules\Platform\Http\BusinessController;
 use App\Modules\Platform\Http\BusinessSetupController;
 use App\Modules\Platform\Http\BusinessStatusController;
@@ -8,6 +9,7 @@ use App\Modules\Platform\Http\BusinessUserController;
 use App\Modules\Platform\Http\CatalogueController;
 use App\Modules\Platform\Http\EnsureAdminReady;
 use App\Modules\Platform\Http\PlatformAuditController;
+use App\Modules\Platform\Http\PlatformSettingsController;
 use App\Modules\Platform\Http\SupportSessionController;
 use Illuminate\Support\Facades\Route;
 
@@ -52,6 +54,11 @@ Route::prefix('platform')->name('platform.')->group(function () {
         Route::post('businesses/{business}/invitations', [BusinessUserController::class, 'invite'])->name('businesses.invitations.store');
         Route::post('businesses/{business}/invitations/{invitation}/resend', [BusinessUserController::class, 'resend'])->name('businesses.invitations.resend');
         Route::delete('businesses/{business}/invitations/{invitation}', [BusinessUserController::class, 'revoke'])->name('businesses.invitations.destroy');
+
+        Route::get('settings', [PlatformSettingsController::class, 'show'])->name('settings.show');
+        Route::put('settings', [PlatformSettingsController::class, 'update'])->name('settings.update');
+        Route::get('auth/sessions', [AdminSessionController::class, 'index'])->name('sessions.index');
+        Route::delete('auth/sessions/{session}', [AdminSessionController::class, 'destroy'])->name('sessions.destroy');
 
         Route::get('plans', [CatalogueController::class, 'plans'])->name('plans.index');
         Route::post('plans', [CatalogueController::class, 'savePlan'])->name('plans.store');

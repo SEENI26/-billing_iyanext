@@ -111,7 +111,7 @@ class StaffService
         }
         $extra = array_diff(array_intersect($this->checker->available(), $this->checker->expand($role->permissions)), $this->checker->for($actor));
 
-        if (($role->is_owner && ! $actor->isOwner()) || $extra !== []) {
+        if (($role->is_owner && ! $actor->isOwner()) || $extra !== [] || ($role->data_access === 'all' && OwnRecords::only($actor))) {
             throw new AuthorizationException;
         }
     }

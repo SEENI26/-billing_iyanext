@@ -35,9 +35,10 @@ class CatalogueController
 
     public function savePlan(Request $request, ?Plan $plan = null): JsonResponse
     {
+        $limit = ['sometimes', 'nullable', 'integer', 'between:1,10000000'];
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'], 'trial_days' => ['required', 'integer', 'between:0,365'],
-            'user_limit' => ['present', 'nullable', 'integer', 'between:1,100000'], 'includes_all_modules' => ['required', 'boolean'],
+            'user_limit' => ['present', 'nullable', 'integer', 'between:1,100000'], 'storage_limit_mb' => $limit, 'product_limit' => $limit, 'customer_limit' => $limit, 'includes_all_modules' => ['required', 'boolean'],
             'is_default' => ['required', 'boolean'], 'is_active' => ['required', 'boolean'],
             'modules' => ['present', 'array', 'list'], 'modules.*' => ['string', 'exists:modules,key'],
         ]);
@@ -218,7 +219,7 @@ class CatalogueController
 
     private function planPayload(Plan $plan): array
     {
-        return $plan->only(['id', 'key', 'name', 'trial_days', 'user_limit', 'includes_all_modules', 'is_default', 'is_active']) + ['modules' => $plan->modules->pluck('key')];
+        return $plan->only(['id', 'key', 'name', 'trial_days', 'user_limit', 'storage_limit_mb', 'product_limit', 'customer_limit', 'includes_all_modules', 'is_default', 'is_active']) + ['modules' => $plan->modules->pluck('key')];
     }
 
     private function industryPayload(Industry $industry): array

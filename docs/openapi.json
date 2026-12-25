@@ -678,6 +678,99 @@
                 }
             }
         },
+        "/platform/auth/sessions": {
+            "get": {
+                "operationId": "platform.sessions.index",
+                "tags": [
+                    "AdminSession"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "ip_address": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "user_agent": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "last_active_at": {
+                                                        "type": "string"
+                                                    },
+                                                    "is_current": {
+                                                        "type": "boolean"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "ip_address",
+                                                    "user_agent",
+                                                    "last_active_at",
+                                                    "is_current"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/platform/auth/sessions/{session}": {
+            "delete": {
+                "operationId": "platform.sessions.destroy",
+                "tags": [
+                    "AdminSession"
+                ],
+                "parameters": [
+                    {
+                        "name": "session",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/platform/overview": {
             "get": {
                 "operationId": "platform.overview",
@@ -695,16 +788,27 @@
                                         "data": {
                                             "type": "object",
                                             "properties": {
-                                                "statuses": {
+                                                "states": {
                                                     "type": "array",
                                                     "items": {}
                                                 },
                                                 "total": {
-                                                    "type": "string"
-                                                },
-                                                "trials_ending_soon": {
                                                     "type": "integer",
                                                     "minimum": 0
+                                                },
+                                                "ending_soon": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "days": {},
+                                                        "total": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "days",
+                                                        "total"
+                                                    ]
                                                 },
                                                 "sign_ups": {
                                                     "type": "array",
@@ -719,9 +823,9 @@
                                                 }
                                             },
                                             "required": [
-                                                "statuses",
+                                                "states",
                                                 "total",
-                                                "trials_ending_soon",
+                                                "ending_soon",
                                                 "sign_ups",
                                                 "industries"
                                             ]
@@ -759,10 +863,22 @@
                         }
                     },
                     {
-                        "name": "status",
+                        "name": "state",
                         "in": "query",
                         "schema": {
-                            "$ref": "#/components/schemas/TenantStatus"
+                            "type": "string",
+                            "enum": [
+                                "draft",
+                                "pending",
+                                "trial",
+                                "active",
+                                "not_started",
+                                "trial_ended",
+                                "expired",
+                                "suspended",
+                                "archived",
+                                "ending_soon"
+                            ]
                         }
                     },
                     {
@@ -830,6 +946,51 @@
                         "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
+            },
+            "post": {
+                "operationId": "platform.businesses.store",
+                "tags": [
+                    "BusinessSetup"
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer"
+                                                },
+                                                "public_code": {
+                                                    "type": "string"
+                                                },
+                                                "business_code": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "public_code",
+                                                "business_code"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
             }
         },
         "/platform/businesses/{business}": {
@@ -878,29 +1039,76 @@
                 }
             }
         },
-        "/platform/businesses/{business}/activate": {
-            "post": {
-                "operationId": "platform.businesses.activate",
+        "/auth/businesses": {
+            "get": {
+                "operationId": "auth.businesses.index",
                 "tags": [
-                    "Business"
-                ],
-                "parameters": [
-                    {
-                        "name": "business",
-                        "in": "path",
-                        "required": true,
-                        "description": "The business ID",
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
+                    "BusinessChoice"
                 ],
                 "responses": {
-                    "204": {
-                        "description": "No content"
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "code": {
+                                                        "type": "string"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "problem": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "code": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ],
+                                                                "enum": [
+                                                                    "business_not_active",
+                                                                    "tenant_suspended",
+                                                                    "business_archived",
+                                                                    "subscription_not_started",
+                                                                    "trial_ended",
+                                                                    "subscription_expired",
+                                                                    null
+                                                                ]
+                                                            },
+                                                            "message": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "code",
+                                                            "message"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "code",
+                                                    "name",
+                                                    "problem"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -908,22 +1116,11 @@
                 }
             }
         },
-        "/platform/businesses/{business}/suspend": {
+        "/auth/businesses/select": {
             "post": {
-                "operationId": "platform.businesses.suspend",
+                "operationId": "auth.businesses.select",
                 "tags": [
-                    "Business"
-                ],
-                "parameters": [
-                    {
-                        "name": "business",
-                        "in": "path",
-                        "required": true,
-                        "description": "The business ID",
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
+                    "BusinessChoice"
                 ],
                 "requestBody": {
                     "required": true,
@@ -932,184 +1129,127 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
-                                    "reason": {
+                                    "code": {
                                         "type": "string",
-                                        "minLength": 5,
-                                        "maxLength": 500
+                                        "maxLength": 20
                                     }
                                 },
                                 "required": [
-                                    "reason"
+                                    "code"
                                 ]
                             }
                         }
                     }
                 },
                 "responses": {
-                    "204": {
-                        "description": "No content"
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
-        "/platform/businesses/{business}/extend-trial": {
-            "post": {
-                "operationId": "platform.businesses.extend-trial",
-                "tags": [
-                    "Business"
-                ],
-                "parameters": [
-                    {
-                        "name": "business",
-                        "in": "path",
-                        "required": true,
-                        "description": "The business ID",
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "until": {
-                                        "type": "string",
-                                        "format": "date"
-                                    }
-                                },
-                                "required": [
-                                    "until"
-                                ]
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "login_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "email": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "mobile": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "language": {
+                                                    "type": "string"
+                                                },
+                                                "must_change_password": {
+                                                    "type": "boolean"
+                                                },
+                                                "email_verified": {
+                                                    "type": "boolean"
+                                                },
+                                                "business": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "public_code": {
+                                                            "type": "string"
+                                                        },
+                                                        "business_name": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "public_code",
+                                                        "business_name"
+                                                    ]
+                                                },
+                                                "must_choose_business": {
+                                                    "type": "boolean"
+                                                },
+                                                "can_switch_business": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "name",
+                                                "login_id",
+                                                "email",
+                                                "mobile",
+                                                "language",
+                                                "must_change_password",
+                                                "email_verified",
+                                                "business",
+                                                "must_choose_business",
+                                                "can_switch_business"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
                             }
                         }
-                    }
-                },
-                "responses": {
-                    "204": {
-                        "description": "No content"
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
-        "/platform/businesses/{business}/plan": {
-            "put": {
-                "operationId": "platform.businesses.plan",
-                "tags": [
-                    "Business"
-                ],
-                "parameters": [
-                    {
-                        "name": "business",
-                        "in": "path",
-                        "required": true,
-                        "description": "The business ID",
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "plan_id": {
-                                        "type": "integer"
-                                    }
-                                },
-                                "required": [
-                                    "plan_id"
-                                ]
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
                             }
                         }
-                    }
-                },
-                "responses": {
-                    "204": {
-                        "description": "No content"
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
-        "/platform/businesses/{business}/modules/{module}": {
-            "put": {
-                "operationId": "platform.businesses.module",
-                "tags": [
-                    "Business"
-                ],
-                "parameters": [
-                    {
-                        "name": "business",
-                        "in": "path",
-                        "required": true,
-                        "description": "The business ID",
-                        "schema": {
-                            "type": "integer"
-                        }
-                    },
-                    {
-                        "name": "module",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "enabled": {
-                                        "type": "boolean"
-                                    }
-                                },
-                                "required": [
-                                    "enabled"
-                                ]
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "204": {
-                        "description": "No content"
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
@@ -1161,9 +1301,6 @@
                                 }
                             }
                         }
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
                     }
                 }
             },
@@ -1312,6 +1449,910 @@
                 }
             }
         },
+        "/platform/businesses/{business}/logo": {
+            "get": {
+                "operationId": "platform.businesses.logo.show",
+                "tags": [
+                    "BusinessSetup"
+                ],
+                "parameters": [
+                    {
+                        "name": "business",
+                        "in": "path",
+                        "required": true,
+                        "description": "The business ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "platform.businesses.logo.store",
+                "tags": [
+                    "BusinessSetup"
+                ],
+                "parameters": [
+                    {
+                        "name": "business",
+                        "in": "path",
+                        "required": true,
+                        "description": "The business ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "image": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 2048 kilobytes."
+                                    }
+                                },
+                                "required": [
+                                    "image"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "platform.businesses.logo.destroy",
+                "tags": [
+                    "BusinessSetup"
+                ],
+                "parameters": [
+                    {
+                        "name": "business",
+                        "in": "path",
+                        "required": true,
+                        "description": "The business ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/platform/business-options": {
+            "get": {
+                "operationId": "platform.businesses.options",
+                "tags": [
+                    "BusinessSetup"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "states": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/State"
+                                                    }
+                                                },
+                                                "currencies": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "timezones": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                }
+                                            },
+                                            "required": [
+                                                "states",
+                                                "currencies",
+                                                "timezones"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/platform/businesses/{business}/profile": {
+            "put": {
+                "operationId": "platform.businesses.profile",
+                "tags": [
+                    "BusinessSetup"
+                ],
+                "parameters": [
+                    {
+                        "name": "business",
+                        "in": "path",
+                        "required": true,
+                        "description": "The business ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/platform/businesses/{business}/industry": {
+            "put": {
+                "operationId": "platform.businesses.industry",
+                "tags": [
+                    "BusinessSetup"
+                ],
+                "parameters": [
+                    {
+                        "name": "business",
+                        "in": "path",
+                        "required": true,
+                        "description": "The business ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "industry_id": {
+                                        "type": "integer"
+                                    }
+                                },
+                                "required": [
+                                    "industry_id"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/platform/businesses/{business}/modules": {
+            "put": {
+                "operationId": "platform.businesses.modules",
+                "tags": [
+                    "BusinessSetup"
+                ],
+                "parameters": [
+                    {
+                        "name": "business",
+                        "in": "path",
+                        "required": true,
+                        "description": "The business ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "modules": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "maxLength": 60
+                                        },
+                                        "uniqueItems": true
+                                    }
+                                },
+                                "required": [
+                                    "modules"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/platform/businesses/{business}/owner": {
+            "put": {
+                "operationId": "platform.businesses.owner",
+                "tags": [
+                    "BusinessSetup"
+                ],
+                "parameters": [
+                    {
+                        "name": "business",
+                        "in": "path",
+                        "required": true,
+                        "description": "The business ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {}
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/platform/businesses/{business}/subscription": {
+            "put": {
+                "operationId": "platform.businesses.subscription",
+                "tags": [
+                    "BusinessSetup"
+                ],
+                "parameters": [
+                    {
+                        "name": "business",
+                        "in": "path",
+                        "required": true,
+                        "description": "The business ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/platform/businesses/{business}/subscription/renew": {
+            "post": {
+                "operationId": "platform.businesses.subscription.renew",
+                "summary": "A new period, with the one before kept as history. It starts today at the latest, so the business is not shut in between",
+                "tags": [
+                    "BusinessSetup"
+                ],
+                "parameters": [
+                    {
+                        "name": "business",
+                        "in": "path",
+                        "required": true,
+                        "description": "The business ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/platform/businesses/{business}/submit": {
+            "post": {
+                "operationId": "platform.businesses.submit",
+                "tags": [
+                    "BusinessStatus"
+                ],
+                "parameters": [
+                    {
+                        "name": "business",
+                        "in": "path",
+                        "required": true,
+                        "description": "The business ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/platform/businesses/{business}/activate": {
+            "post": {
+                "operationId": "platform.businesses.activate",
+                "summary": "email_sent is null when nobody had to be invited, and false when the email could not be handed over",
+                "tags": [
+                    "BusinessStatus"
+                ],
+                "parameters": [
+                    {
+                        "name": "business",
+                        "in": "path",
+                        "required": true,
+                        "description": "The business ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "email_sent": {}
+                                            },
+                                            "required": [
+                                                "email_sent"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/platform/businesses/{business}/suspend": {
+            "post": {
+                "operationId": "platform.businesses.suspend",
+                "tags": [
+                    "BusinessStatus"
+                ],
+                "parameters": [
+                    {
+                        "name": "business",
+                        "in": "path",
+                        "required": true,
+                        "description": "The business ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "reason": {
+                                        "type": "string",
+                                        "minLength": 5,
+                                        "maxLength": 500
+                                    }
+                                },
+                                "required": [
+                                    "reason"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/platform/businesses/{business}/archive": {
+            "post": {
+                "operationId": "platform.businesses.archive",
+                "tags": [
+                    "BusinessStatus"
+                ],
+                "parameters": [
+                    {
+                        "name": "business",
+                        "in": "path",
+                        "required": true,
+                        "description": "The business ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/platform/businesses/{business}/restore": {
+            "post": {
+                "operationId": "platform.businesses.restore",
+                "tags": [
+                    "BusinessStatus"
+                ],
+                "parameters": [
+                    {
+                        "name": "business",
+                        "in": "path",
+                        "required": true,
+                        "description": "The business ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/platform/businesses/{business}/users": {
+            "get": {
+                "operationId": "platform.businesses.users.index",
+                "tags": [
+                    "BusinessUser"
+                ],
+                "parameters": [
+                    {
+                        "name": "business",
+                        "in": "path",
+                        "required": true,
+                        "description": "The business ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/platform/businesses/{business}/users/{user}": {
+            "put": {
+                "operationId": "platform.businesses.users.update",
+                "tags": [
+                    "BusinessUser"
+                ],
+                "parameters": [
+                    {
+                        "name": "business",
+                        "in": "path",
+                        "required": true,
+                        "description": "The business ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "role_id": {
+                                        "type": "integer"
+                                    },
+                                    "is_active": {
+                                        "type": "boolean"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/platform/businesses/{business}/users/{user}/sessions": {
+            "delete": {
+                "operationId": "platform.businesses.users.sessions.destroy",
+                "tags": [
+                    "BusinessUser"
+                ],
+                "parameters": [
+                    {
+                        "name": "business",
+                        "in": "path",
+                        "required": true,
+                        "description": "The business ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/platform/businesses/{business}/users/{user}/password-link": {
+            "post": {
+                "operationId": "platform.businesses.users.password-link",
+                "summary": "Sends the person a link with which they choose a new password themselves",
+                "tags": [
+                    "BusinessUser"
+                ],
+                "parameters": [
+                    {
+                        "name": "business",
+                        "in": "path",
+                        "required": true,
+                        "description": "The business ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/platform/businesses/{business}/invitations": {
+            "post": {
+                "operationId": "platform.businesses.invitations.store",
+                "tags": [
+                    "BusinessUser"
+                ],
+                "parameters": [
+                    {
+                        "name": "business",
+                        "in": "path",
+                        "required": true,
+                        "description": "The business ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/platform/businesses/{business}/invitations/{invitation}/resend": {
+            "post": {
+                "operationId": "platform.businesses.invitations.resend",
+                "tags": [
+                    "BusinessUser"
+                ],
+                "parameters": [
+                    {
+                        "name": "business",
+                        "in": "path",
+                        "required": true,
+                        "description": "The business ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "invitation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/platform/businesses/{business}/invitations/{invitation}": {
+            "delete": {
+                "operationId": "platform.businesses.invitations.destroy",
+                "tags": [
+                    "BusinessUser"
+                ],
+                "parameters": [
+                    {
+                        "name": "business",
+                        "in": "path",
+                        "required": true,
+                        "description": "The business ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "invitation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/platform/plans": {
             "get": {
                 "operationId": "platform.plans.index",
@@ -1373,6 +2414,30 @@
                                         ],
                                         "minimum": 1,
                                         "maximum": 100000
+                                    },
+                                    "storage_limit_mb": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 1,
+                                        "maximum": 10000000
+                                    },
+                                    "product_limit": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 1,
+                                        "maximum": 10000000
+                                    },
+                                    "customer_limit": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 1,
+                                        "maximum": 10000000
                                     },
                                     "includes_all_modules": {
                                         "type": "boolean"
@@ -1466,6 +2531,30 @@
                                         ],
                                         "minimum": 1,
                                         "maximum": 100000
+                                    },
+                                    "storage_limit_mb": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 1,
+                                        "maximum": 10000000
+                                    },
+                                    "product_limit": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 1,
+                                        "maximum": 10000000
+                                    },
+                                    "customer_limit": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 1,
+                                        "maximum": 10000000
                                     },
                                     "includes_all_modules": {
                                         "type": "boolean"
@@ -2371,6 +3460,55 @@
                 }
             }
         },
+        "/about": {
+            "get": {
+                "operationId": "about",
+                "summary": "What the sign-in and sign-up pages say before anyone has signed in",
+                "tags": [
+                    "Config"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/industries": {
             "get": {
                 "operationId": "industries",
@@ -2989,6 +4127,249 @@
                 }
             }
         },
+        "/auth/invitations/check": {
+            "post": {
+                "operationId": "auth.invitations.check",
+                "tags": [
+                    "Invitation"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "business": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "email": {
+                                                    "type": "string"
+                                                },
+                                                "role": {
+                                                    "type": [
+                                                        "array",
+                                                        "null"
+                                                    ],
+                                                    "items": {}
+                                                },
+                                                "has_account": {
+                                                    "type": "boolean"
+                                                },
+                                                "language": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "business",
+                                                "name",
+                                                "email",
+                                                "role",
+                                                "has_account",
+                                                "language"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/invitations/accept": {
+            "post": {
+                "operationId": "auth.invitations.accept",
+                "tags": [
+                    "Invitation"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "password": {
+                                        "type": "string",
+                                        "maxLength": 255
+                                    }
+                                },
+                                "required": [
+                                    "password"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "data": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "integer"
+                                                        },
+                                                        "name": {
+                                                            "type": "string"
+                                                        },
+                                                        "login_id": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "email": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "mobile": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "language": {
+                                                            "type": "string"
+                                                        },
+                                                        "must_change_password": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "email_verified": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "business": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "public_code": {
+                                                                    "type": "string"
+                                                                },
+                                                                "business_name": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "public_code",
+                                                                "business_name"
+                                                            ]
+                                                        },
+                                                        "must_choose_business": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "can_switch_business": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "name",
+                                                        "login_id",
+                                                        "email",
+                                                        "mobile",
+                                                        "language",
+                                                        "must_change_password",
+                                                        "email_verified",
+                                                        "business",
+                                                        "must_choose_business",
+                                                        "can_switch_business"
+                                                    ]
+                                                },
+                                                "signed_in": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "data",
+                                                "signed_in"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "data": {
+                                                    "type": "null"
+                                                },
+                                                "signed_in": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "data",
+                                                "signed_in"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/settings/invoice": {
             "get": {
                 "operationId": "settings.invoice.show",
@@ -3203,6 +4584,12 @@
                                                 "name": {
                                                     "type": "string"
                                                 },
+                                                "login_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
                                                 "email": {
                                                     "type": [
                                                         "string",
@@ -3223,16 +4610,44 @@
                                                 },
                                                 "email_verified": {
                                                     "type": "boolean"
+                                                },
+                                                "business": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "public_code": {
+                                                            "type": "string"
+                                                        },
+                                                        "business_name": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "public_code",
+                                                        "business_name"
+                                                    ]
+                                                },
+                                                "must_choose_business": {
+                                                    "type": "boolean"
+                                                },
+                                                "can_switch_business": {
+                                                    "type": "boolean"
                                                 }
                                             },
                                             "required": [
                                                 "id",
                                                 "name",
+                                                "login_id",
                                                 "email",
                                                 "mobile",
                                                 "language",
                                                 "must_change_password",
-                                                "email_verified"
+                                                "email_verified",
+                                                "business",
+                                                "must_choose_business",
+                                                "can_switch_business"
                                             ]
                                         }
                                     },
@@ -3307,6 +4722,12 @@
                                                 "name": {
                                                     "type": "string"
                                                 },
+                                                "login_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
                                                 "email": {
                                                     "type": [
                                                         "string",
@@ -3327,16 +4748,44 @@
                                                 },
                                                 "email_verified": {
                                                     "type": "boolean"
+                                                },
+                                                "business": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "public_code": {
+                                                            "type": "string"
+                                                        },
+                                                        "business_name": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "public_code",
+                                                        "business_name"
+                                                    ]
+                                                },
+                                                "must_choose_business": {
+                                                    "type": "boolean"
+                                                },
+                                                "can_switch_business": {
+                                                    "type": "boolean"
                                                 }
                                             },
                                             "required": [
                                                 "id",
                                                 "name",
+                                                "login_id",
                                                 "email",
                                                 "mobile",
                                                 "language",
                                                 "must_change_password",
-                                                "email_verified"
+                                                "email_verified",
+                                                "business",
+                                                "must_choose_business",
+                                                "can_switch_business"
                                             ]
                                         }
                                     },
@@ -3394,6 +4843,12 @@
                                                 "name": {
                                                     "type": "string"
                                                 },
+                                                "login_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
                                                 "email": {
                                                     "type": [
                                                         "string",
@@ -3414,16 +4869,44 @@
                                                 },
                                                 "email_verified": {
                                                     "type": "boolean"
+                                                },
+                                                "business": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "public_code": {
+                                                            "type": "string"
+                                                        },
+                                                        "business_name": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "public_code",
+                                                        "business_name"
+                                                    ]
+                                                },
+                                                "must_choose_business": {
+                                                    "type": "boolean"
+                                                },
+                                                "can_switch_business": {
+                                                    "type": "boolean"
                                                 }
                                             },
                                             "required": [
                                                 "id",
                                                 "name",
+                                                "login_id",
                                                 "email",
                                                 "mobile",
                                                 "language",
                                                 "must_change_password",
-                                                "email_verified"
+                                                "email_verified",
+                                                "business",
+                                                "must_choose_business",
+                                                "can_switch_business"
                                             ]
                                         }
                                     },
@@ -3465,50 +4948,6 @@
                                 }
                             }
                         }
-                    }
-                }
-            }
-        },
-        "/settings/modules/{module}": {
-            "put": {
-                "operationId": "settings.modules.update",
-                "tags": [
-                    "ModuleSettings"
-                ],
-                "parameters": [
-                    {
-                        "name": "module",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "enabled": {
-                                        "type": "boolean"
-                                    }
-                                },
-                                "required": [
-                                    "enabled"
-                                ]
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "204": {
-                        "description": "No content"
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -4387,6 +5826,12 @@
                                                 "name": {
                                                     "type": "string"
                                                 },
+                                                "login_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
                                                 "email": {
                                                     "type": [
                                                         "string",
@@ -4407,16 +5852,44 @@
                                                 },
                                                 "email_verified": {
                                                     "type": "boolean"
+                                                },
+                                                "business": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "public_code": {
+                                                            "type": "string"
+                                                        },
+                                                        "business_name": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "public_code",
+                                                        "business_name"
+                                                    ]
+                                                },
+                                                "must_choose_business": {
+                                                    "type": "boolean"
+                                                },
+                                                "can_switch_business": {
+                                                    "type": "boolean"
                                                 }
                                             },
                                             "required": [
                                                 "id",
                                                 "name",
+                                                "login_id",
                                                 "email",
                                                 "mobile",
                                                 "language",
                                                 "must_change_password",
-                                                "email_verified"
+                                                "email_verified",
+                                                "business",
+                                                "must_choose_business",
+                                                "can_switch_business"
                                             ]
                                         }
                                     },
@@ -4540,6 +6013,119 @@
                                     "required": [
                                         "data",
                                         "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/platform/settings": {
+            "get": {
+                "operationId": "platform.settings.show",
+                "tags": [
+                    "PlatformSettings"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "platform.settings.update",
+                "tags": [
+                    "PlatformSettings"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "sign_up_open": {
+                                        "type": "boolean"
+                                    },
+                                    "invitation_hours": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 720
+                                    },
+                                    "expiry_warning_days": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 90
+                                    },
+                                    "support_email": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "email",
+                                        "maxLength": 255
+                                    },
+                                    "support_phone": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "pattern": "^\\+?[0-9 -]{6,}$",
+                                        "maxLength": 20
+                                    }
+                                },
+                                "required": [
+                                    "sign_up_open",
+                                    "invitation_hours",
+                                    "expiry_warning_days",
+                                    "support_email",
+                                    "support_phone"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
                                     ]
                                 }
                             }
@@ -5134,16 +6720,40 @@
                                             "type": "object",
                                             "properties": {
                                                 "categories": {
-                                                    "type": "array",
-                                                    "items": {
-                                                        "$ref": "#/components/schemas/ProductCategory"
-                                                    }
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "$ref": "#/components/schemas/ProductCategory"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "string"
+                                                            },
+                                                            "minItems": 0,
+                                                            "maxItems": 0
+                                                        }
+                                                    ]
                                                 },
                                                 "brands": {
-                                                    "type": "array",
-                                                    "items": {
-                                                        "$ref": "#/components/schemas/Brand"
-                                                    }
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "$ref": "#/components/schemas/Brand"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "string"
+                                                            },
+                                                            "minItems": 0,
+                                                            "maxItems": 0
+                                                        }
+                                                    ]
                                                 },
                                                 "units": {
                                                     "type": "array",
@@ -5226,7 +6836,8 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "type": "string"
+                                            "type": "object",
+                                            "additionalProperties": {}
                                         }
                                     },
                                     "required": [
@@ -5288,57 +6899,20 @@
                     }
                 },
                 "responses": {
-                    "201": {
+                    "202": {
                         "description": "",
                         "content": {
                             "application/json": {
                                 "schema": {
                                     "type": "object",
                                     "properties": {
-                                        "data": {
-                                            "type": "object",
-                                            "properties": {
-                                                "id": {
-                                                    "type": "integer"
-                                                },
-                                                "name": {
-                                                    "type": "string"
-                                                },
-                                                "email": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "mobile": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "language": {
-                                                    "type": "string"
-                                                },
-                                                "must_change_password": {
-                                                    "type": "boolean"
-                                                },
-                                                "email_verified": {
-                                                    "type": "boolean"
-                                                }
-                                            },
-                                            "required": [
-                                                "id",
-                                                "name",
-                                                "email",
-                                                "mobile",
-                                                "language",
-                                                "must_change_password",
-                                                "email_verified"
-                                            ]
+                                        "message": {
+                                            "type": "string",
+                                            "const": "We have your request. We will email you when your business is ready."
                                         }
                                     },
                                     "required": [
-                                        "data"
+                                        "message"
                                     ]
                                 }
                             }
@@ -5773,6 +7347,177 @@
                         "in": "path",
                         "required": true,
                         "description": "The user ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                }
+            }
+        },
+        "/invitations": {
+            "get": {
+                "operationId": "invitations.index",
+                "tags": [
+                    "StaffInvitation"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "invitations.store",
+                "tags": [
+                    "StaffInvitation"
+                ],
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "email_sent": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "email_sent"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/invitations/{invitation}/resend": {
+            "post": {
+                "operationId": "invitations.resend",
+                "tags": [
+                    "StaffInvitation"
+                ],
+                "parameters": [
+                    {
+                        "name": "invitation",
+                        "in": "path",
+                        "required": true,
+                        "description": "The invitation ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "email_sent": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "email_sent"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                }
+            }
+        },
+        "/invitations/{invitation}": {
+            "delete": {
+                "operationId": "invitations.revoke",
+                "tags": [
+                    "StaffInvitation"
+                ],
+                "parameters": [
+                    {
+                        "name": "invitation",
+                        "in": "path",
+                        "required": true,
+                        "description": "The invitation ID",
                         "schema": {
                             "type": "integer"
                         }
@@ -6380,9 +8125,6 @@
                         "format": "email",
                         "maxLength": 255
                     },
-                    "password": {
-                        "type": "string"
-                    },
                     "address": {
                         "type": "string",
                         "maxLength": 500
@@ -6397,9 +8139,6 @@
                     "pin_code": {
                         "type": "string",
                         "pattern": "^[1-9]\\d{5}$"
-                    },
-                    "industry": {
-                        "type": "string"
                     },
                     "gst_status": {
                         "type": "string",
@@ -6427,6 +8166,9 @@
                             "ta"
                         ]
                     },
+                    "industry": {
+                        "type": "string"
+                    },
                     "invoice_prefix": {
                         "type": "string",
                         "pattern": "^[A-Za-z0-9\\/\\-]*$",
@@ -6450,9 +8192,6 @@
                     },
                     "prices_include_tax": {
                         "type": "boolean"
-                    },
-                    "password_confirmation": {
-                        "type": "string"
                     }
                 },
                 "required": [
@@ -6460,16 +8199,14 @@
                     "owner_name",
                     "mobile",
                     "email",
-                    "password",
                     "address",
                     "state_id",
                     "district",
                     "pin_code",
-                    "industry",
                     "gst_status",
                     "financial_year_start_month",
                     "language",
-                    "password_confirmation"
+                    "industry"
                 ],
                 "title": "RegisterRequest"
             },
@@ -6572,16 +8309,6 @@
                     "updated_at"
                 ],
                 "title": "TenantCustomField"
-            },
-            "TenantStatus": {
-                "type": "string",
-                "enum": [
-                    "trial",
-                    "active",
-                    "suspended",
-                    "cancelled"
-                ],
-                "title": "TenantStatus"
             },
             "Unit": {
                 "type": "object",
