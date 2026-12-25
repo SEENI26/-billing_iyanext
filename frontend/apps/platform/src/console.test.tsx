@@ -145,3 +145,17 @@ it('takes the limits of the plan chosen, and sends an empty one as no limit', as
   await userEvent.click(screen.getByRole('button', { name: 'Save and continue' }))
   await waitFor(() => expect(put).toHaveBeenCalledWith('/businesses/5/subscription', { plan_id: 1, starts_on: null, ends_on: null, trial_days: '14', limits: { users: '5', products: null, customers: null, storage_mb: null } }))
 })
+
+it('saves a new password from the settings page and clears the form', async () => {
+  answers['/settings'] = { sign_up_open: true, invitation_hours: 72, expiry_warning_days: 7, support_email: null, support_phone: null }
+  answers['/auth/sessions'] = []
+  const post = vi.spyOn(api, 'post').mockResolvedValue({ data: { data: me } })
+  open('/settings')
+  const user = userEvent.setup()
+  await user.type(await screen.findByLabelText('Current password'), 'OldPassword123')
+  await user.type(screen.getByLabelText('New password'), 'NewPassword12345')
+  await user.type(screen.getByLabelText('Repeat the new password'), 'NewPassword12345')
+  await user.click(screen.getByRole('button', { name: 'Save password' }))
+  await waitFor(() => expect(post).toHaveBeenCalledWith('/auth/password', { current_password: 'OldPassword123', password: 'NewPassword12345', password_confirmation: 'NewPassword12345' }))
+  await waitFor(() => expect(screen.getByLabelText('Current password')).toHaveValue(''))
+})

@@ -1,12 +1,16 @@
 # Iyanext Billing
 
-Billing and business management for many kinds of Indian businesses, in one application. A business registers,
-says what kind of shop it is, and gets the modules, product form and bill columns that suit it.
+Billing and business management for many kinds of Indian businesses, in one application. A Super
+Admin sets a business up in the console: what kind of shop it is, its modules, its owner and its subscription. The owner
+gets an invitation by email and finds the modules, product form and bill columns that suit the shop already in place.
 
 **Built so far:**
 
-- Phase 1, the foundation: businesses kept apart, sign-in, registration, choosing an industry, staff and roles,
-  settings, and the platform console.
+- Phase 1, the foundation: businesses kept apart, sign-in, staff and roles, settings, and the platform console.
+- Setting up businesses from the console: a step-by-step wizard, modules and what they depend on, owner invitations,
+  subscriptions with limits, activating, suspending and archiving, and a history of every change. Signing up on the
+  public page only sends a request; nothing opens until a Super Admin activates it.
+  See the [design](docs/superpowers/specs/2026-12-25-super-admin-provisioning-design.md).
 - Phase 2, part 1 of 4: products, customers, suppliers, stock with corrections and approval, and bringing in lists from
   a spreadsheet (CSV).
 
@@ -34,14 +38,16 @@ scripts/dev.sh
 The first run creates a MySQL data folder in `.local/` with random passwords, writes `backend/.env` and
 `backend/.env.testing`, installs packages, and loads the industries. Then open:
 
-- Business app: http://localhost:5173 (register a business)
-- Console: http://localhost:5174, after creating yourself an administrator:
+- Console: http://localhost:5174, after creating yourself an administrator with the command below. Set up a business
+  there and activate it.
+- Business app: http://localhost:5173, where its owner signs in after opening the invitation.
 
 ```sh
 cd backend && php artisan platform:create-admin you@example.com --name="Your name"
 ```
 
-Emails are written to `backend/storage/logs/laravel.log` in development, including password-reset links.
+Emails are written to `backend/storage/logs/laravel.log` in development, including invitations and
+password-reset links.
 
 ## Test it
 

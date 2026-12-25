@@ -22,6 +22,7 @@ Route::prefix('platform')->name('platform.')->group(function () {
         Route::post('auth/logout', [AdminAuthController::class, 'logout'])->name('logout');
         Route::post('auth/totp', [AdminAuthController::class, 'beginTotp'])->name('totp.begin');
         Route::post('auth/totp/confirm', [AdminAuthController::class, 'confirmTotp'])->middleware('throttle:10,1,platform-totp')->name('totp.confirm');
+        Route::post('auth/password', [AdminAuthController::class, 'changePassword'])->middleware('throttle:6,1,platform-password')->name('password');
     });
 
     Route::middleware(['auth:platform', EnsureAdminReady::class])->group(function () {
