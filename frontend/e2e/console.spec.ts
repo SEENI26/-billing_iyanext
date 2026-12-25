@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test'
-import { openConsole, openSettings, register } from './helpers'
+import { openConsole, openSettings, register, signIn } from './helpers'
 
 test('suspending a business shuts it out while in use, and activating lets it back', async ({ page, browser }) => {
-  const { name } = await register(page, { industry: 'Warehouse', name: `Depot ${Date.now()}` })
+  const { name, email } = await register(page, { industry: 'Warehouse', name: `Depot ${Date.now()}` })
   const admin = await openConsole(browser)
   await admin.getByRole('link', { name: 'Businesses', exact: true }).first().click()
   await admin.getByLabel('Search').fill(name)
@@ -13,10 +13,12 @@ test('suspending a business shuts it out while in use, and activating lets it ba
   await expect(admin.getByText('Test of suspension')).toBeVisible()
 
   await page.getByRole('link', { name: 'Settings', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'This account cannot be opened now' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Sign in to Your Business' })).toBeVisible()
+  await signIn(page, email)
+  await expect(page.getByRole('alert')).toContainText('This business account is not active')
   await admin.getByRole('button', { name: 'Activate' }).click()
-  await expect(admin.getByText('Active', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(admin.getByText('On trial', { exact: true })).toBeVisible()
+  await signIn(page, email)
   await expect(page.getByRole('navigation', { name: 'Menu' })).toBeVisible()
 })
 

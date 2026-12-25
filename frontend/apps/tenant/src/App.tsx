@@ -4,11 +4,13 @@ import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { Account } from './screens/Account'
 import { Blocked } from './screens/Blocked'
 import { ChangePassword } from './screens/ChangePassword'
+import { ChooseBusiness } from './screens/ChooseBusiness'
 import { Home } from './screens/Home'
+import { Invitation } from './screens/Invitation'
 import { ForgotPassword, Login, ResetPassword } from './screens/Login'
 import { Register } from './screens/Register'
 import { screenRegistry, visibleMenu } from './screenRegistry'
-import { useConfig, useMe } from './session'
+import { stayIn, useConfig, useMe } from './session'
 import { Shell } from './Shell'
 
 export function App() {
@@ -16,8 +18,12 @@ export function App() {
   const { pathname } = useLocation()
 
   useEffect(() => { if (me.data && me.data.language !== currentLanguage()) void setLanguage(me.data.language) }, [me.data])
+  if (me.data) stayIn(me.data)
 
+  // Whoever is signed in, the link is for the person it was sent to.
+  if (pathname === '/invitation') return <Invitation />
   if (me.isPending) return <div className="p-6"><Loading /></div>
+  if (me.data?.must_choose_business || (me.error instanceof ApiError && me.error.code === 'choose_business')) return <ChooseBusiness />
   if (me.error instanceof ApiError && me.error.status === 403) return <Blocked message={me.error.message} />
   if (me.error instanceof ApiError && me.error.status === 401) {
     return (

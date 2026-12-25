@@ -63,7 +63,7 @@ for (const [size, width, height] of [['phone', 360, 740], ['laptop', 1366, 680]]
       await page.getByRole('button', { name }).click()
       await expect(page.getByRole('heading', { name: t.step_business })).toBeVisible()
       await page.getByRole('button', { name: t.continue, exact: true }).click()
-      await expect(page.getByText(t.fill_this)).toHaveCount(5)
+      await expect(page.getByText(t.fill_this)).toHaveCount(4)
       await expect(page.getByRole('textbox', { name: t.business_name, exact: true })).toBeFocused()
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
     }

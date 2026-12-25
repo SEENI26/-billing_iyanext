@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { moneySign } from './format'
 import { useLanguage } from './language'
 import type { ColumnDefinition } from './types'
 
@@ -7,7 +8,7 @@ import type { ColumnDefinition } from './types'
  * rows stay empty, as they are in a new book.
  */
 export function BillSheet({ business, title, columns, logo, rows = 4 }: { business: string; title: string; columns: ColumnDefinition[]; logo?: ReactNode; rows?: number }) {
-  const { t, label } = useLanguage()
+  const { t, label, language } = useLanguage()
   const width = (c: ColumnDefinition) => (c.key === 'product' ? 'minmax(9rem, 2.4fr)' : 'minmax(4.6rem, 1fr)')
   const grid = { gridTemplateColumns: columns.map(width).join(' ') }
 
@@ -33,7 +34,7 @@ export function BillSheet({ business, title, columns, logo, rows = 4 }: { busine
             ))}
           </div>
         </div>
-        <div className="flex justify-end gap-4 px-4 py-3 font-semibold sm:px-5"><span>{t('bill_total')}</span><span className="flex w-28 items-end">₹<span className="mb-1.5 ml-2 h-0 flex-1 border-b border-dotted border-carbon/60" /></span></div>
+        <div className="flex justify-end gap-4 px-4 py-3 font-semibold sm:px-5"><span>{t('bill_total')}</span><span className="flex w-28 items-end">{moneySign(language)}<span className="mb-1.5 ml-2 h-0 flex-1 border-b border-dotted border-carbon/60" /></span></div>
       </div>
     </figure>
   )

@@ -99,5 +99,7 @@
   "This cannot be done to a business that is :status.": ":status நிலையில் உள்ள வணிகத்திற்கு இதைச் செய்ய முடியாது.",
   "The currency cannot change once the business has been activated, because its amounts are kept in it.": "வணிகம் செயல்படுத்தப்பட்ட பிறகு நாணயத்தை மாற்ற முடியாது, ஏனெனில் தொகைகள் அதிலேயே பதிவாகியுள்ளன.",
   "This business has been activated, so its owner is now among its users.": "இந்த வணிகம் செயல்படுத்தப்பட்டுவிட்டது, எனவே உரிமையாளர் இப்போது அதன் பயனர்களில் உள்ளார்.",
-  "Please fill this in.": "இதை நிரப்பவும்."
+  "Please fill this in.": "இதை நிரப்பவும்.",
+  "You have changed to another business. Please open this page again.": "நீங்கள் வேறு வணிகத்துக்கு மாறிவிட்டீர்கள். இந்தப் பக்கத்தை மீண்டும் திறக்கவும்.",
+  "Platform support": "தளத்தின் உதவிக் குழு"
 }

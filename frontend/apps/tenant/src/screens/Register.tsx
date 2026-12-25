@@ -1,22 +1,20 @@
-import { BillSheet, Button, type ColumnDefinition, Field, Icon, type Language, LoadError, Notice, placeErrors, setLanguage, useLanguage, useToast } from '@iyanext/ui'
+import { BillSheet, Button, type ColumnDefinition, Field, Icon, type Language, LoadError, Notice, placeErrors, setLanguage, useLanguage } from '@iyanext/ui'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, LoaderCircle, Lock, Mail, Phone, Store, User } from 'lucide-react'
+import { ArrowRight, LoaderCircle, Mail, Phone, Store, User } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { type SubmitHandler, useForm } from 'react-hook-form'
-import { Link } from 'react-router'
+import { Link, Navigate } from 'react-router'
 import { api, read } from '../api'
-import { queryClient } from '../session'
-import { uploadImage } from './ImagePicker'
-import { PasswordInput } from './PasswordInput'
+import { useAbout } from './Login'
 import { Headline } from './sign-in/Showcase'
-import { card, SignInPage } from './sign-in/SignInFrame'
+import { card, SignInFrame, SignInPage } from './sign-in/SignInFrame'
 
 export interface State { id: number; gst_code: string; name: string; name_ta: string }
 interface Industry { key: string; name: string; name_ta: string; summary: string; summary_ta: string; icon: string; modules: { key: string; name: string; name_ta: string }[]; columns: ColumnDefinition[] }
 type GstStatus = 'registered' | 'composition' | 'unregistered'
 
 const defaults = {
-  business_name: '', owner_name: '', mobile: '', email: '', password: '', password_confirmation: '',
+  business_name: '', owner_name: '', mobile: '', email: '',
   address: '', state_id: '', district: '', pin_code: '', industry: '', gst_status: 'registered' as GstStatus, gstin: '',
   financial_year_start_month: '4', language: 'en' as Language, invoice_prefix: 'INV/', invoice_start: '1', reset_numbers_yearly: true, paper: 'a4', prices_include_tax: 'no',
 }
@@ -24,7 +22,7 @@ type Form = typeof defaults
 type Name = keyof Form
 
 const STEPS: Name[][] = [
-  ['business_name', 'owner_name', 'mobile', 'email', 'password', 'password_confirmation'],
+  ['business_name', 'owner_name', 'mobile', 'email'],
   ['industry', 'address', 'state_id', 'district', 'pin_code', 'gst_status', 'gstin'],
   ['financial_year_start_month', 'language', 'invoice_prefix', 'invoice_start', 'reset_numbers_yearly', 'paper', 'prices_include_tax'],
 ]
@@ -32,9 +30,9 @@ const ALL = STEPS.flat()
 
 export function Register() {
   const { t, named, text, language } = useLanguage()
-  const toast = useToast()
   const [step, setStep] = useState(0)
-  const [logo, setLogo] = useState<File | null>(null)
+  const [sent, setSent] = useState<string | null>(null)
+  const about = useAbout()
   const [problem, setProblem] = useState<string | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const states = useQuery({ queryKey: ['states'], queryFn: () => read<State[]>('/states'), staleTime: Infinity })
@@ -58,11 +56,9 @@ export function Register() {
   const create: SubmitHandler<Form> = async (v) => {
     setProblem(null)
     try {
-      const { data } = await api.post('/register', { ...v, state_id: Number(v.state_id), financial_year_start_month: Number(v.financial_year_start_month), invoice_start: Number(v.invoice_start), prices_include_tax: v.prices_include_tax === 'yes' })
-      // The business exists now; a logo that will not upload can be added later.
-      if (logo) await uploadImage('/settings/images/logo', logo).catch(() => toast.show(t('logo_later'), 'bad'))
-      queryClient.removeQueries({ queryKey: ['config'] })
-      queryClient.setQueryData(['me'], data.data)
+      const { data } = await api.post<{ message: string }>('/register', { ...v, state_id: Number(v.state_id), financial_year_start_month: Number(v.financial_year_start_month), invoice_start: Number(v.invoice_start), prices_include_tax: v.prices_include_tax === 'yes' })
+      setSent(data.message)
+      window.scrollTo(0, 0)
     } catch (e) {
       setProblem(placeErrors(e, setError, ALL))
       const bad = Object.keys((e as { errors?: object }).errors ?? {})
@@ -80,6 +76,15 @@ export function Register() {
   const months = Array.from({ length: 12 }, (_, i) => new Intl.DateTimeFormat(language === 'ta' ? 'ta-IN' : 'en-IN', { month: 'long' }).format(new Date(2024, i, 1)))
   const failed = states.error ?? industries.error
 
+  if (about.data?.sign_up_open === false) return <Navigate to="/login" replace />
+  if (sent) {
+    return (
+      <SignInFrame title={t('request_sent')} foot={<Link to="/login" className="font-semibold text-carbon underline-offset-4 hover:underline">{t('back_to_sign_in')}</Link>}>
+        <Notice tone="good">{sent}</Notice>
+        <p className="mt-4 break-words">{t('request_sent_next', { email: values.email })}</p>
+      </SignInFrame>
+    )
+  }
   return (
     <SignInPage>
       <main className="mx-auto grid w-full max-w-[94rem] flex-1 items-start gap-8 px-4 pb-10 pt-5 max-lg:max-w-[46rem] sm:px-8 lg:grid-cols-[minmax(0,45fr)_minmax(0,55fr)] lg:gap-12 lg:px-12 lg:pt-8">
@@ -90,14 +95,13 @@ export function Register() {
           {problem && <div className="mb-4"><Notice tone="bad">{problem}</Notice></div>}
           {failed && <div className="mb-4"><LoadError error={failed} onRetry={() => { void states.refetch(); void industries.refetch() }} /></div>}
 
+          {step === 0 && <p className="-mt-4 mb-6 text-soft">{t('register_about')}</p>}
           {step === 0 && (
             <div className="grid gap-4 sm:grid-cols-2 lg:max-xl:grid-cols-1">
               <Field className="col-span-full" label={t('business_name')} error={error('business_name')}>{(p) => <div className="with-icon"><Store size={22} aria-hidden /><input {...p} className="control" autoComplete="organization" {...register('business_name', needed)} /></div>}</Field>
               <Field className="col-span-full" label={t('owner_name')} error={error('owner_name')}>{(p) => <div className="with-icon"><User size={22} aria-hidden /><input {...p} className="control" autoComplete="name" {...register('owner_name', needed)} /></div>}</Field>
               <Field label={t('mobile')} error={error('mobile')}>{(p) => <div className="with-icon"><Phone size={22} aria-hidden /><input {...p} type="tel" inputMode="tel" className="control figures" autoComplete="tel" {...register('mobile', { ...needed, validate: (v) => /^(\+?91|0)?[6-9]\d{9}$/.test(v.replace(/[\s-]/g, '')) || t('valid_mobile') })} /></div>}</Field>
               <Field label={t('email')} error={error('email')}>{(p) => <div className="with-icon"><Mail size={22} aria-hidden /><input {...p} type="email" className="control" autoComplete="email" {...register('email', { ...needed, pattern: { value: /^\S+@\S+\.\S+$/, message: t('valid_email') } })} /></div>}</Field>
-              <Field label={t('password')} hint={t('password_hint')} error={error('password')}>{(p) => <div className="with-icon"><Lock size={22} aria-hidden /><PasswordInput {...p} autoComplete="new-password" {...register('password', { ...needed, validate: (v) => (v.length >= 8 && /\p{L}/u.test(v) && /\d/.test(v)) || t('password_hint') })} /></div>}</Field>
-              <Field className="[:lang(ta)_&]:[&>label]:[font-stretch:80%]" label={t('repeat_password')} error={error('password_confirmation')}>{(p) => <div className="with-icon"><Lock size={22} aria-hidden /><PasswordInput {...p} autoComplete="new-password" {...register('password_confirmation', { validate: (v) => v === getValues('password') || t('passwords_differ') })} /></div>}</Field>
             </div>
           )}
 
@@ -135,9 +139,6 @@ export function Register() {
 
           {step === 2 && (
             <div className="grid gap-x-5 gap-y-5 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <Field label={t('logo')} optional hint={t('image_hint')}>{(p) => <input {...p} type="file" accept="image/png,image/jpeg,image/webp" className="control file:mr-3 file:rounded-control file:border-0 file:bg-carbon-wash file:px-3 file:py-1 file:font-semibold file:text-carbon" onChange={(e) => setLogo(e.target.files?.[0] ?? null)} />}</Field>
-              </div>
               <Field label={t('language')}>{(p) => <select {...p} className="control" value={values.language} onChange={(e) => void setLanguage(e.target.value as Language)}><option value="en">English</option><option value="ta">தமிழ்</option></select>}</Field>
               <Field label={t('year_starts')}>{(p) => <select {...p} className="control" {...register('financial_year_start_month')}>{months.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}</select>}</Field>
               <Field label={t('invoice_prefix')} hint={t('first_number_is', { number: `${values.invoice_prefix}${String(values.invoice_start || 1).padStart(4, '0')}` })} error={error('invoice_prefix')}>{(p) => <input {...p} maxLength={10} className="control figures" {...register('invoice_prefix', { pattern: { value: /^[A-Za-z0-9/-]*$/, message: t('valid_prefix') } })} />}</Field>

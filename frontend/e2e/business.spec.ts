@@ -135,7 +135,7 @@ test('registering and working in Tamil on a phone, with no English left over', a
     await page.waitForLoadState('networkidle')
     // Words that are the same in Tamil use, and what the test itself typed.
     const english = await page.evaluate(() => (document.querySelector('main')!.innerText.match(/[A-Za-z]{2,}/g) ?? []))
-    const known = /^(GST|GSTIN|HSN|SAC|MRP|PNG|JPG|WebP|MB|UPI|ID|INV|POS|PM|AM|PIN|IMEI|Test|Owner|owner\w*|example|test|QR)$/
+    const known = /^(GST|GSTIN|HSN|SAC|MRP|PNG|JPG|WebP|MB|UPI|ID|INV|POS|PM|AM|PIN|IMEI|Test|Owner|owner\w*|example|test|QR|IYANEXT)$/
     expect([...new Set(english)].filter((w) => !known.test(w)), key).toEqual([])
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), key).toBeLessThanOrEqual(0)
   }
