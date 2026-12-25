@@ -10,6 +10,8 @@ test('suspending a business shuts it out while in use, and activating lets it ba
   await admin.getByRole('button', { name: 'Suspend' }).click()
   await admin.getByLabel('Reason').fill('Test of suspension')
   await admin.getByRole('dialog').getByRole('button', { name: 'Suspend' }).click()
+  // The reason also stands in the dialog's own box until the server has answered.
+  await expect(admin.getByRole('dialog')).toHaveCount(0)
   await expect(admin.getByText('Test of suspension')).toBeVisible()
 
   await page.getByRole('link', { name: 'Settings', exact: true }).click()
