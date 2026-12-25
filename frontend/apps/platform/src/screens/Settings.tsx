@@ -17,6 +17,7 @@ export function Settings() {
       <div className="space-y-8">
         <section><h2 className="mb-2 text-xl">Platform</h2><Loaded query={settings}>{(data) => <Platform data={data} />}</Loaded></section>
         <section><h2 className="mb-2 text-xl">Your sign-in</h2><SignInSafety /></section>
+        <section><h2 className="mb-2 text-xl">Your password</h2><PasswordChange /></section>
       </div>
     </>
   )
@@ -70,5 +71,29 @@ function SignInSafety() {
         ))}</Table>
       )}</Loaded>
     </div>
+  )
+}
+
+const EMPTY = { current_password: '', password: '', password_confirmation: '' }
+
+/** A new password for the administrator who is signed in. Other sign-ins of theirs end. */
+function PasswordChange() {
+  const [v, setV] = useState(EMPTY)
+  const save = useAct(() => api.post('/auth/password', v), 'Password saved', () => setV(EMPTY))
+  const wrong = wrongWith(save.error)
+  const problem = restOf(save.error, Object.keys(v))
+  const box = (key: keyof typeof EMPTY, label: string, complete: string, hint?: string) => (
+    <Field label={label} hint={hint} error={wrong(key)}>{(p) => <input {...p} type="password" autoComplete={complete} className="control" value={v[key]} onChange={(e) => setV({ ...v, [key]: e.target.value })} />}</Field>
+  )
+  return (
+    <Panel className="border border-rule">
+      <form noValidate className="max-w-md space-y-5" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
+        {problem && <Notice tone="bad">{problem}</Notice>}
+        {box('current_password', 'Current password', 'current-password')}
+        {box('password', 'New password', 'new-password', 'At least 12 characters, with letters and numbers')}
+        {box('password_confirmation', 'Repeat the new password', 'new-password')}
+        <Button type="submit" busy={save.isPending}>Save password</Button>
+      </form>
+    </Panel>
   )
 }

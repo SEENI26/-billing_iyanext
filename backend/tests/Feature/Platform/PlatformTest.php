@@ -6,6 +6,8 @@ use App\Modules\IndustryConfig\Models\FieldDefinition;
 use App\Modules\IndustryConfig\Models\TenantModule;
 use App\Modules\Platform\Models\PlatformAdmin;
 use Database\Seeders\CatalogueSeeder;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use PragmaRX\Google2FA\Google2FA;
 
@@ -50,6 +52,23 @@ it('signs in with a separate session cookie and token cookie', function () {
     expect(implode(' ', $cookies))->toContain('-platform');
     $business = $this->getJson('/api/v1/health');
     expect(array_map(fn ($c) => $c->getName(), $business->headers->getCookies()))->toContain('XSRF-TOKEN')->not->toContain('XSRF-PLATFORM');
+});
+
+it('changes the password from the console and signs the administrator out everywhere else', function () {
+    ($this->asAdmin)();
+    $change = fn (array $data) => $this->postJson('/api/v1/platform/auth/password', $data + ['current_password' => 'Platform12345', 'password' => 'Console987654', 'password_confirmation' => 'Console987654']);
+    $change(['current_password' => 'nope'])->assertUnprocessable()->assertJsonValidationErrors('current_password');
+    $change(['password' => 'short1', 'password_confirmation' => 'short1'])->assertUnprocessable()->assertJsonValidationErrors('password');
+    $change(['password_confirmation' => 'Different987654'])->assertUnprocessable()->assertJsonValidationErrors('password');
+
+    DB::table('platform_sessions')->insert(['id' => 'elsewhere', 'user_id' => $this->admin->id, 'payload' => '', 'last_activity' => time()]);
+    $change([])->assertOk()->assertJsonPath('data.email', 'asha@platform.test');
+    expect(DB::table('platform_sessions')->where('id', 'elsewhere')->exists())->toBeFalse();
+    expect(PlatformAuditLog::where('action', 'admin.password_changed')->exists())->toBeTrue();
+
+    Auth::guard('platform')->logout();
+    $this->postJson('/api/v1/platform/auth/login', ['email' => 'asha@platform.test', 'password' => 'Platform12345'])->assertUnprocessable();
+    $this->postJson('/api/v1/platform/auth/login', ['email' => 'asha@platform.test', 'password' => 'Console987654'])->assertOk();
 });
 
 it('refuses a wrong password and slows guessing', function () {
