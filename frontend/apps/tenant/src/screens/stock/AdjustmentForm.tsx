@@ -1,4 +1,4 @@
-import { ApiError, Button, difference, Field, messageOf, negated, Notice, PageTitle, Panel, Picker, quantity, useLanguage, useToast } from '@iyanext/ui'
+import { ApiError, Button, difference, Field, messageOf, negated, Notice, PageTitle, Panel, Picker, quantity, SaveBar, useLanguage, useToast } from '@iyanext/ui'
 import { useMutation } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -101,7 +101,6 @@ export function AdjustmentForm() {
       <BackLink to="/stock" />
       <PageTitle about={t(can('stock.approve') ? 'correct_stock_about' : 'correct_stock_waits')}>{t('correct_stock')}</PageTitle>
       <form noValidate onSubmit={(e) => { e.preventDefault(); submit() }} className="space-y-6">
-        {problem && <Notice tone="bad">{problem}</Notice>}
         <Panel>
           <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
             <Field label={t('what_happened')} error={errors.reason}>{(p) => <select {...p} className="control" value={reason} onChange={(e) => setReason(e.target.value as Reason)}><option value="">{t('choose')}</option>{REASONS.map((r) => <option key={r} value={r}>{t(`reason_${r}`)}</option>)}</select>}</Field>
@@ -133,7 +132,7 @@ export function AdjustmentForm() {
             )}
           </Panel>
         )}
-        <Button type="submit" busy={save.isPending}>{t(can('stock.approve') ? 'save' : 'send_for_approval')}</Button>
+        <SaveBar>{problem && <div className="w-full"><Notice tone="bad">{problem}</Notice></div>}<Button type="submit" busy={save.isPending}>{t(can('stock.approve') ? 'save' : 'send_for_approval')}</Button></SaveBar>
       </form>
     </>
   )

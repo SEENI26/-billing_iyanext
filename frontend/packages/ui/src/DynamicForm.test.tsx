@@ -85,3 +85,12 @@ it('fills one field from another, and offers a second way to save', async () => 
   await waitFor(() => expect(another).toHaveBeenCalledWith({ tax: '33', state: 'b' }))
   expect(onSubmit).not.toHaveBeenCalled()
 })
+
+it('groups fields under headings, and keeps one that no group names under "More"', async () => {
+  const onSubmit = vi.fn()
+  render(<DynamicForm onSubmit={onSubmit} sections={[{ title: 'Price', keys: ['price'] }, { title: 'Stock', keys: ['minimum'] }, { title: 'Basics', keys: ['name'] }]} fields={[field('name', 'text'), field('price', 'text'), field('rack', 'text')]} />)
+  expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual(['Price', 'Basics', 'More'])
+  await userEvent.type(screen.getByLabelText(/^rack/), 'B4')
+  await save()
+  await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ name: null, price: null, rack: 'B4' }))
+})

@@ -1,4 +1,4 @@
-import { Button, Dialog, Field, LoadError, Loading, messageOf, Notice, PageTitle, placeErrors, Tag, useLanguage, useToast } from '@iyanext/ui'
+import { Avatar, Button, Dialog, Field, LoadError, Loading, messageOf, Notice, PageTitle, placeErrors, Tabs, Tag, useLanguage, useToast } from '@iyanext/ui'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -14,14 +14,16 @@ const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: ['s
 
 export default function Users() {
   const { t } = useLanguage()
+  const { can } = useApp()
   const [tab, setTab] = useState<'people' | 'roles'>('people')
+  const [adding, setAdding] = useState(false)
   return (
     <>
-      <PageTitle about={t('users_about')}>{t('users_and_roles')}</PageTitle>
-      <div role="tablist" aria-label={t('users_and_roles')} className="mb-5 flex gap-1">
-        {(['people', 'roles'] as const).map((x) => <button key={x} type="button" role="tab" aria-selected={x === tab} onClick={() => setTab(x)} className={`min-h-11 rounded-control px-4 ${x === tab ? 'bg-carbon font-semibold text-white' : 'text-carbon hover:bg-carbon-wash'}`}>{t(x)}</button>)}
-      </div>
+      <PageTitle about={t('users_about')} action={can('users.create') && <Button onClick={() => setAdding(true)}>{t(tab === 'people' ? 'add_person' : 'add_role')}</Button>}>{t('users_and_roles')}</PageTitle>
+      <Tabs label={t('users_and_roles')} value={tab} onChange={setTab} tabs={[{ key: 'people', label: t('people') }, { key: 'roles', label: t('roles') }]} />
       {tab === 'people' ? <People /> : <Roles />}
+      <Dialog open={adding && tab === 'people'} onClose={() => setAdding(false)} title={t('add_person')}><PersonForm person={null} onDone={() => setAdding(false)} /></Dialog>
+      <Dialog wide open={adding && tab === 'roles'} onClose={() => setAdding(false)} title={t('add_role')}><RoleForm role={null} from={null} onDone={() => setAdding(false)} /></Dialog>
     </>
   )
 }
@@ -31,24 +33,23 @@ const useRoles = () => useQuery({ queryKey: ['roles'], queryFn: () => read<Role[
 function People() {
   const { t, named, date } = useLanguage()
   const { can } = useApp()
-  const [editing, setEditing] = useState<Person | 'new' | null>(null)
+  const [editing, setEditing] = useState<Person | null>(null)
   const staff = useQuery({ queryKey: ['staff'], queryFn: () => read<Person[]>('/staff') })
   if (staff.isPending) return <Loading />
   if (staff.error) return <LoadError error={staff.error} onRetry={() => void staff.refetch()} />
   return (
     <>
-      {can('users.create') && <Button className="mb-4" onClick={() => setEditing('new')}>{t('add_person')}</Button>}
-      <ul className="divide-y divide-rule rounded-control bg-white">
+      <ul className="card divide-y divide-rule">
         {staff.data.map((p) => (
           <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 p-4 sm:px-6">
-            <div className="min-w-48 flex-1"><p className="font-semibold">{p.name} {!p.is_active && <Tag tone="bad">{t('deactivated')}</Tag>}</p><p className="figures break-words text-soft">{[p.mobile, p.email].filter(Boolean).join(', ')}</p></div>
+            <div className="flex min-w-48 flex-1 items-center gap-3"><Avatar name={p.name} /><div className="min-w-0"><p className="font-semibold">{p.name} {!p.is_active && <Tag tone="bad">{t('deactivated')}</Tag>}</p><p className="figures break-words text-soft">{[p.mobile, p.email].filter(Boolean).join(', ')}</p></div></div>
             <div className="min-w-32"><p>{p.role ? named(p.role) : t('no_role')}</p><p className="text-soft">{p.last_login_at ? t('last_seen', { date: date(p.last_login_at, true) }) : t('never_signed_in')}</p></div>
             {can('users.edit') && <Button look="plain" onClick={() => setEditing(p)} aria-label={t('edit_person', { name: p.name })}>{t('edit')}</Button>}
           </li>
         ))}
       </ul>
-      <Dialog open={editing !== null} onClose={() => setEditing(null)} title={editing === 'new' ? t('add_person') : editing ? t('edit_person', { name: editing.name }) : ''}>
-        {editing && <PersonForm key={editing === 'new' ? 'new' : editing.id} person={editing === 'new' ? null : editing} onDone={() => setEditing(null)} />}
+      <Dialog open={editing !== null} onClose={() => setEditing(null)} title={editing ? t('edit_person', { name: editing.name }) : ''}>
+        {editing && <PersonForm key={editing.id} person={editing} onDone={() => setEditing(null)} />}
       </Dialog>
     </>
   )
@@ -95,14 +96,13 @@ function PersonForm({ person, onDone }: { person: Person | null; onDone: () => v
 function Roles() {
   const { t, named } = useLanguage()
   const { can } = useApp()
-  const [editing, setEditing] = useState<{ role: Role | null; from: Role | null } | null>(null)
+  const [editing, setEditing] = useState<{ role: Role | null; from: Role } | null>(null)
   const roles = useRoles()
   if (roles.isPending) return <Loading />
   if (roles.error) return <LoadError error={roles.error} onRetry={() => void roles.refetch()} />
   return (
     <>
-      {can('users.create') && <Button className="mb-4" onClick={() => setEditing({ role: null, from: null })}>{t('add_role')}</Button>}
-      <ul className="divide-y divide-rule rounded-control bg-white">
+      <ul className="card divide-y divide-rule">
         {roles.data.map((r) => (
           <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-6">
             <div><p className="font-semibold">{named(r)}</p><p className="text-soft">{r.is_owner ? t('can_do_everything') : t('can_do_count', { count: r.permissions.length })}</p></div>

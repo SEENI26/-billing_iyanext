@@ -1,4 +1,4 @@
-import { Button, LoadError, Loading, messageOf, PageTitle, Panel, Tag, useLanguage, useToast } from '@iyanext/ui'
+import { Avatar, Button, LoadError, Loading, messageOf, PageTitle, Panel, Tag, useLanguage, useToast } from '@iyanext/ui'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { api, read } from '../api'
 import { queryClient, useMe } from '../session'
@@ -25,7 +25,7 @@ export function Account() {
   })
   return (
     <>
-      <PageTitle about={[me.email, me.mobile].filter(Boolean).join(', ')}>{me.name}</PageTitle>
+      <div className="flex items-start gap-4"><Avatar name={me.name} className="size-14 text-2xl" /><PageTitle about={[me.email, me.mobile].filter(Boolean).join(', ')}>{me.name}</PageTitle></div>
       <div className="space-y-6">
         <Panel><h2 className="mb-4 text-xl">{t('change_password')}</h2><PasswordForm /></Panel>
         <Panel>

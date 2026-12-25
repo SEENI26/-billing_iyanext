@@ -54,7 +54,8 @@ for (const [size, width, height] of [['phone', 390, 844], ['tablet', 820, 1180],
       if (width < 1024) await page.locator('button[aria-controls=menu]').click()
       await page.getByRole('button', { name: tag === 'en' ? 'English' : 'தமிழ்' }).click()
       await page.locator(`html[lang=${tag}]`).waitFor()
-      for (const path of ['products', 'products/new', `products/${ids[1]}`, 'products/import', 'customers', `customers/${customer.id}`, 'stock', 'stock/adjustments']) { await page.goto(`/${path}`); await shot(`${tag}-${path.replace(/\/\d+/, '-one').replace('/', '-')}`) }
+      for (const path of ['', 'products', 'products/new', `products/${ids[1]}`, 'products/import', 'customers', `customers/${customer.id}`, 'stock', 'stock/adjustments']) { await page.goto(`/${path}`); await shot(`${tag}-${path.replace(/\/\d+/, '-one').replace('/', '-') || 'home-stocked'}`) }
+      if (width < 1024) { await page.goto('/products'); await page.locator('button[aria-controls=menu]').click(); await page.screenshot({ path: `${shots}/${size}-${tag}-menu.png` }) }
       await page.goto('/stock/new')
       await page.locator('select').first().selectOption('count')
       const find = page.getByRole('combobox').last()

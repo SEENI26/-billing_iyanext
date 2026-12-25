@@ -1,9 +1,9 @@
-import { buttonLook, DataList, LoadError, Loading, money, PageTitle, Pager, type PageMeta, Switch, useLanguage } from '@iyanext/ui'
+import { buttonLook, DataList, LoadError, Loading, money, PageTitle, Pager, type PageMeta, Panel, Stat, Switch, useLanguage } from '@iyanext/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link, Navigate, Route, Routes } from 'react-router'
 import { api, read } from '../../api'
 import { useApp } from '../../session'
-import { Empty, Filter, SearchBox, TabLinks, useAct, useListPage } from '../../records'
+import { Empty, Filter, ListTools, SearchBox, TabLinks, useAct, useListPage } from '../../records'
 import { Level, type StockStatus } from '../products/shared'
 import { AdjustmentForm } from './AdjustmentForm'
 import { Adjustments } from './Adjustments'
@@ -34,27 +34,26 @@ function Framed({ children }: { children: React.ReactNode }) {
   )
 }
 
-interface Row { id: number; name: string; code: string | null; unit: string; quantity: string; status: StockStatus; min_stock: string | null; value?: string }
+export interface StockRow { id: number; name: string; code: string | null; unit: string; quantity: string; status: StockStatus; min_stock: string | null; value?: string }
 
 function Levels() {
   const { t, language } = useLanguage()
   const { can } = useApp()
-  const { list, text, setText, value, filter, setPage, narrowed } = useListPage<Row, { total_value?: string }>('/stock', ['status'])
+  const { list, text, setText, value, filter, setPage, narrowed } = useListPage<StockRow, { total_value?: string }>('/stock', ['status'])
   const rows = list.data?.data
   const total = list.data?.meta.total_value
   return (
     <>
-      {total !== undefined && <p className="mb-4">{t('all_stock_worth')} <span className="figures text-xl font-semibold">{money(total, language)}</span></p>}
-      <div className="mb-4 flex flex-wrap gap-3">
-        <SearchBox value={text} onChange={setText} hint={t('search_products')} />
+      {total !== undefined && <div className="mb-5 max-w-sm"><Stat icon="wallet" label={t('all_stock_worth')} value={money(total, language)} /></div>}
+      <ListTools on={value('status') ? 1 : 0} search={<SearchBox value={text} onChange={setText} hint={t('search_products')} />}>
         <Filter label={t('show')} value={value('status')} onChange={(v) => filter('status', v)} options={[{ value: '', label: t('everything') }, { value: 'low', label: t('stock_low') }, { value: 'out', label: t('stock_out') }, { value: 'over', label: t('stock_over') }]} />
-      </div>
-      {list.error ? <LoadError error={list.error} onRetry={() => void list.refetch()} /> : !rows ? <Loading /> : rows.length === 0 ? <Empty>{t(narrowed ? 'nothing_matches' : 'no_stock')}</Empty> : (
+      </ListTools>
+      {list.error ? <LoadError error={list.error} onRetry={() => void list.refetch()} /> : !rows ? <Loading /> : rows.length === 0 ? <Empty {...(narrowed ? {} : { icon: 'boxes' })}>{t(narrowed ? 'nothing_matches' : 'no_stock')}</Empty> : (
         <DataList label={t('stock')} rows={rows} href={can('products.view') ? (r) => `/products/${r.id}` : undefined} extra={[
           { key: 'name', label: t('product'), render: (r) => r.name },
           { key: 'code', label: t('code'), render: (r) => r.code },
           { key: 'stock', label: t('stock'), numeric: true, render: (r) => <Level level={r} unit={r.unit} /> },
-          ...(total !== undefined ? [{ key: 'value', label: t('worth'), numeric: true, render: (r: Row) => money(r.value, language) }] : []),
+          ...(total !== undefined ? [{ key: 'value', label: t('worth'), numeric: true, render: (r: StockRow) => money(r.value, language) }] : []),
         ]} />
       )}
       {list.data && <Pager meta={list.data.meta} onPage={setPage} />}
@@ -69,9 +68,9 @@ function BelowZero() {
   const save = useAct((allow_negative: boolean) => api.put('/settings/stock', { allow_negative }))
   if (!settings.data) return null
   return (
-    <div className="mt-8 border-t border-rule pt-4">
+    <Panel className="mt-8">
       <Switch label={t('allow_below_zero')} checked={save.isPending ? save.variables : settings.data.allow_negative} disabled={save.isPending} onChange={(on) => save.mutate(on)} />
       <p className="max-w-2xl text-soft">{t('allow_below_zero_about')}</p>
-    </div>
+    </Panel>
   )
 }

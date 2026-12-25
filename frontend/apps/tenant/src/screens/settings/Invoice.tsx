@@ -1,4 +1,4 @@
-import { BillSheet, Button, type ColumnDefinition, Field, LoadError, Loading, messageOf, Notice, PageTitle, Panel, useLanguage } from '@iyanext/ui'
+import { BillSheet, Button, type ColumnDefinition, Field, LoadError, Loading, messageOf, Notice, PageTitle, Panel, SaveBar, useLanguage } from '@iyanext/ui'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import { useState } from 'react'
@@ -44,7 +44,6 @@ function Editor({ initial, available }: { initial: Settings; available: ColumnDe
 
   return (
     <form onSubmit={(e) => { e.preventDefault(); if (!badNumber) save.mutate(undefined) }} noValidate>
-      {save.error && <div className="mb-4"><Notice tone="bad">{messageOf(save.error, t('something_wrong'))}</Notice></div>}
       <Field label={t('document_type')} className="mb-5 max-w-xs">{(p) => <select {...p} className="control" value={type} onChange={(e) => setType(e.target.value)}>{config.document_types.map((d) => <option key={d.key} value={d.key}>{label(d)}</option>)}</select>}</Field>
       <BillSheet business={config.business.name} title={label(document)} logo={<Logo size="size-12" />} rows={2} columns={columns.filter((k) => k !== 'gst' || taxShown).map((k) => known.get(k)!)} />
       <fieldset disabled={locked} className="mt-6 space-y-6">
@@ -88,7 +87,7 @@ function Editor({ initial, available }: { initial: Settings; available: ColumnDe
           </div>
         </Panel>
       </fieldset>
-      {!locked && <Button type="submit" className="mt-6" busy={save.isPending}>{t('save')}</Button>}
+      {!locked && <SaveBar>{save.error && <div className="w-full"><Notice tone="bad">{messageOf(save.error, t('something_wrong'))}</Notice></div>}<Button type="submit" busy={save.isPending}>{t('save')}</Button></SaveBar>}
     </form>
   )
 }

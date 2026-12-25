@@ -2,33 +2,43 @@
 @import '@fontsource-variable/anek-tamil/wdth.css';
 @source './';
 
-/* The bill book: white original, pink duplicate, yellow triplicate, written through blue carbon. */
+/* Royal blue on white cards, as on the sign-in page. Pink and yellow belong to the bill book's copies and appear nowhere else. */
 @theme {
   --color-*: initial;
   --color-white: #ffffff;
-  --color-ink: #1b2140;
-  --color-soft: #565d7c;
-  --color-carbon: #26399a;
-  --color-carbon-deep: #1b2a78;
-  --color-carbon-wash: #e8ebf8;
-  --color-desk: #edf0f5;
-  --color-rule: #cfd5e3;
+  --color-ink: #17233f;
+  --color-soft: #55657e;
+  --color-heading: #14264b;
+  --color-carbon: #2454d6;
+  --color-carbon-deep: #1b43b0;
+  --color-carbon-wash: #eaf2ff;
+  --color-desk: #f4f7fc;
+  --color-rule: #dce4f0;
+  --color-edge: #8595b0;
   --color-pink: #f5c3d2;
   --color-yellow: #f7e38b;
-  --color-good: #17694a;
-  --color-good-wash: #dff1e8;
-  --color-bad: #b02323;
-  --color-bad-wash: #fbe7e6;
-  --color-warn: #6b4e00;
-  --color-warn-wash: #fdf3c9;
+  --color-good: #0b6b4a;
+  --color-good-wash: #e3f6ed;
+  --color-bad: #b4233b;
+  --color-bad-wash: #fdecef;
+  --color-warn: #8a4d00;
+  --color-warn-wash: #fff2dc;
+  --color-violet: #5b3cc4;
+  --color-violet-wash: #efeafd;
   --font-sans: 'Anek Tamil Variable', 'Noto Sans Tamil', system-ui, sans-serif;
-  --radius-control: 6px;
-  --radius-dialog: 12px;
+  --radius-control: 12px;
+  --radius-card: 18px;
+  --radius-dialog: 22px;
+  --shadow-card: 0 1px 2px rgb(20 38 75 / 0.05), 0 10px 28px -18px rgb(20 38 75 / 0.22);
+  --shadow-lift: 0 2px 4px rgb(20 38 75 / 0.06), 0 18px 40px -18px rgb(20 38 75 / 0.34);
 }
 
 @layer base {
-  html { font-family: var(--font-sans); color: var(--color-ink); background: var(--color-desk); font-size: 16px; line-height: 1.5; -webkit-text-size-adjust: 100%; }
-  h1, h2, h3 { font-weight: 650; font-stretch: 88%; line-height: 1.2; text-wrap: balance; }
+  /* What a bar fixed to the bottom of a phone takes away from the page. */
+  :root { --bar: 0px; }
+  @media (max-width: 63.99rem) { :root:has(.bottom-bar) { --bar: calc(4.25rem + env(safe-area-inset-bottom, 0px)); } }
+  html { font-family: var(--font-sans); color: var(--color-ink); background: var(--color-desk); font-size: 16px; line-height: 1.5; -webkit-text-size-adjust: 100%; scroll-padding-block: 5rem calc(var(--bar) + 6rem); }
+  h1, h2, h3 { color: var(--color-heading); font-weight: 650; font-stretch: 88%; line-height: 1.2; text-wrap: balance; }
   :lang(ta) h1, :lang(ta) h2, :lang(ta) h3 { line-height: 1.4; }
   button, [role='button'], select, label:has(input) { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
@@ -37,17 +47,29 @@
 }
 
 @layer components {
-  .control { width: 100%; min-height: 44px; border: 1px solid #8a92ad; border-radius: var(--radius-control); background: #fff; padding: 0.5rem 0.75rem; color: var(--color-ink); }
+  .control { width: 100%; min-height: 46px; border: 1px solid var(--color-edge); border-radius: var(--radius-control); background: #fff; padding: 0.5rem 0.875rem; color: var(--color-ink); transition: border-color 150ms, box-shadow 150ms; }
+  .control::placeholder { color: var(--color-soft); opacity: 1; text-overflow: ellipsis; }
+  .control:focus { outline: 0; border-color: var(--color-carbon); box-shadow: 0 0 0 3px rgb(36 84 214 / 0.28); }
   .control[aria-invalid='true'] { border-color: var(--color-bad); box-shadow: inset 0 0 0 1px var(--color-bad); }
   .control:disabled, input.control:read-only { background: var(--color-desk); color: var(--color-soft); }
 
+  .card { border: 1px solid var(--color-rule); border-radius: var(--radius-card); background: #fff; box-shadow: var(--shadow-card); }
+  .skeleton { border-radius: 8px; background: var(--color-rule); }
+  @media (prefers-reduced-motion: no-preference) {
+    .skeleton { animation: breathe 1.4s ease-in-out infinite alternate; }
+    /* What loads in an instant never shows its placeholder. */
+    .after-a-moment { animation: appear 200ms ease-out 180ms both; }
+  }
+  @keyframes breathe { to { opacity: 0.45; } }
+  @keyframes appear { from { opacity: 0; } }
+
   /* One sheet of the bill book, with its two copies underneath. */
   .bill { position: relative; isolation: isolate; margin-right: 14px; margin-bottom: 14px; }
-  .bill::before, .bill::after { content: ''; position: absolute; inset: 0; z-index: -1; border: 1px solid rgb(27 33 64 / 0.18); }
+  .bill::before, .bill::after { content: ''; position: absolute; inset: 0; z-index: -1; border: 1px solid rgb(20 38 75 / 0.18); }
   .bill::before { background: var(--color-pink); transform: translate(7px, 7px); }
   .bill::after { background: var(--color-yellow); transform: translate(14px, 14px); z-index: -2; }
-  .bill-sheet { background: #fff; border: 1px solid rgb(38 57 154 / 0.45); color: var(--color-carbon); }
-  .bill-cell { border-right: 1px solid rgb(38 57 154 / 0.35); animation: write 420ms ease-out both; }
+  .bill-sheet { background: #fff; border: 1px solid rgb(36 84 214 / 0.45); color: var(--color-carbon); }
+  .bill-cell { border-right: 1px solid rgb(36 84 214 / 0.35); animation: write 420ms ease-out both; }
   .bill-cell:last-child { border-right: 0; }
 
   @keyframes write { from { opacity: 0; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0); } }

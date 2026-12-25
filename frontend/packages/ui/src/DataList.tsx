@@ -26,7 +26,7 @@ export function useFieldText() {
 }
 
 /** A table from tablet width up, which scrolls inside itself when a business lists many fields; on a phone each row is a card. The first column leads to the record. */
-export function DataList<R extends Row>({ label: name, fields = [], rows, href, extra = [], state }: { label: string; fields?: FieldDefinition[]; rows: R[]; href?: (row: R) => string; extra?: ExtraColumn<R>[]; state?: unknown }) {
+export function DataList<R extends Row>({ label: name, fields = [], rows, href, extra = [], state, lead }: { label: string; fields?: FieldDefinition[]; rows: R[]; href?: (row: R) => string; extra?: ExtraColumn<R>[]; state?: unknown; /** A picture beside the first column. */ lead?: (row: R) => ReactNode }) {
   const { label } = useLanguage()
   const text = useFieldText()
   const columns: ExtraColumn<R>[] = [
@@ -35,21 +35,26 @@ export function DataList<R extends Row>({ label: name, fields = [], rows, href, 
   ]
   // The roles are said aloud because a table drawn as blocks stops being one for some screen readers.
   return (
-    <div className="overflow-x-auto rounded-control bg-white">
+    <div className="card overflow-x-auto">
     <table role="table" aria-label={name} className="w-full max-md:block">
       <thead role="rowgroup" className="max-md:sr-only">
-        <tr role="row" className="border-b border-rule text-left">{columns.map((c) => <th role="columnheader" key={c.key} className={`px-4 py-3 font-semibold ${c.numeric ? 'text-right' : ''}`}>{c.label}</th>)}</tr>
+        <tr role="row" className="border-b border-rule bg-desk/70 text-left">{columns.map((c) => <th role="columnheader" key={c.key} className={`whitespace-nowrap px-4 py-3 text-[0.94rem] font-semibold text-soft ${c.numeric ? 'text-right' : ''}`}>{c.label}</th>)}</tr>
       </thead>
       <tbody role="rowgroup" className="divide-y divide-rule max-md:block">
         {rows.map((row) => (
-          <tr role="row" key={row.id} className={`relative max-md:flex max-md:flex-wrap max-md:gap-x-5 max-md:gap-y-1 max-md:px-4 max-md:py-3 ${href ? 'hover:bg-carbon-wash/50' : ''}`}>
+          <tr role="row" key={row.id} className={`relative max-md:flex max-md:flex-wrap max-md:gap-x-5 max-md:gap-y-1 max-md:px-4 max-md:py-3.5 ${href ? 'transition-colors hover:bg-carbon-wash/60' : ''}`}>
             {columns.map((c, i) => {
               const content = c.render(row)
               const blank = content === '' || content === null || content === undefined
               return (
                 <td role="cell" key={c.key} className={`md:px-4 md:py-3 ${i === 0 ? 'break-words font-semibold max-md:w-full md:min-w-44' : blank ? 'max-md:hidden' : ''} ${c.numeric ? 'figures md:text-right' : ''}`}>
                   {i > 0 && <span aria-hidden className="mr-1.5 text-soft md:hidden">{c.label}</span>}
-                  {i === 0 && href ? <Link to={href(row)} state={state} className="text-carbon after:absolute after:inset-0">{content}</Link> : content}
+                  {i > 0 ? content : (
+                    <div className="flex items-center gap-3">
+                      {lead?.(row)}
+                      <div className="min-w-0 break-words">{href ? <Link to={href(row)} state={state} className="text-carbon after:absolute after:inset-0">{content}</Link> : content}</div>
+                    </div>
+                  )}
                 </td>
               )
             })}

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { PASSWORD, register, signIn, words } from './helpers'
+import { openSettings, PASSWORD, register, signIn, words } from './helpers'
 
 // Each kind of business: its bill, column by column, a field and a module of its own, and a field of another trade.
 const TRADES = [
@@ -19,7 +19,7 @@ for (const { industry, columns, field, module, not } of TRADES) {
     await expect(page.getByRole('columnheader')).toHaveText(columns)
     await expect(form.getByText(new RegExp(field)).first()).toBeVisible()
     await expect(form.getByText(new RegExp(not))).toHaveCount(0)
-    await page.getByRole('link', { name: 'Modules', exact: true }).click()
+    await openSettings(page, 'Modules')
     await expect(page.getByRole('switch', { name: module })).toBeChecked()
   })
 }
@@ -28,12 +28,12 @@ test('switching a module off changes the product form, and switching it on bring
   await register(page, { industry: 'Grocery Shop' })
   const form = page.getByRole('region', { name: 'Your product form' })
   await expect(form.getByText('Track batches and expiry')).toBeVisible()
-  await page.getByRole('link', { name: 'Modules', exact: true }).click()
+  await openSettings(page, 'Modules')
   await page.getByRole('switch', { name: 'Batch & Expiry' }).click()
   await expect(page.getByText('Saved')).toBeVisible()
   await page.getByRole('link', { name: 'Home' }).click()
   await expect(form.getByText('Track batches and expiry')).toHaveCount(0)
-  await page.getByRole('link', { name: 'Modules', exact: true }).click()
+  await openSettings(page, 'Modules')
   await page.getByRole('switch', { name: 'Batch & Expiry' }).click()
   await expect(page.getByRole('switch', { name: 'Batch & Expiry' })).toBeChecked()
   await page.getByRole('link', { name: 'Home' }).click()
@@ -42,7 +42,7 @@ test('switching a module off changes the product form, and switching it on bring
 
 test('a field can be made required, renamed and added', async ({ page }) => {
   await register(page, { industry: 'Stationery Shop' })
-  await page.getByRole('link', { name: 'Fields', exact: true }).click()
+  await openSettings(page, 'Fields')
   await page.getByRole('button', { name: 'Rename Brand' }).click()
   await page.getByRole('dialog').getByLabel('Name', { exact: true }).fill('Company')
   await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
@@ -56,13 +56,17 @@ test('a field can be made required, renamed and added', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Add field' }).click()
   await expect(dialog).toHaveCount(0)
   await page.getByRole('link', { name: 'Home' }).click()
+  const form = page.getByRole('region', { name: 'Your product form' })
+  await expect(form.getByText('Company', { exact: true })).toBeVisible()
+  await expect(form.getByText('Rack number', { exact: true })).toBeVisible()
+  await page.goto('/products/new')
   await expect(page.getByLabel('Company', { exact: true })).toBeVisible()
   await expect(page.getByLabel('Rack number (optional)')).toBeVisible()
 })
 
 test('a cashier chooses a password, sees no settings, and is out once deactivated', async ({ page, browser }) => {
   await register(page, { industry: 'Grocery Shop' })
-  await page.getByRole('link', { name: 'Users & roles' }).click()
+  await openSettings(page, 'Users & roles')
   await page.getByRole('button', { name: 'Add person' }).click()
   const mobile = `8${Date.now().toString().slice(-9)}`
   const dialog = page.getByRole('dialog')
@@ -80,7 +84,7 @@ test('a cashier chooses a password, sees no settings, and is out once deactivate
   await counter.getByLabel('Repeat the password').fill('my-own-pass-2')
   await counter.getByRole('button', { name: 'Save password' }).click()
   await expect(counter.getByRole('heading', { name: 'Your setup' })).toBeVisible()
-  await expect(counter.getByRole('link', { name: 'Modules', exact: true })).toHaveCount(0)
+  await expect(counter.getByRole('link', { name: 'Settings', exact: true })).toHaveCount(0)
   await counter.goto('/settings/modules')
   await expect(counter.getByRole('heading', { name: 'Your setup' })).toBeVisible()
 
@@ -93,7 +97,7 @@ test('a cashier chooses a password, sees no settings, and is out once deactivate
 
 test('a logo and invoice settings are kept', async ({ page }) => {
   await register(page, { industry: 'Furniture Shop', gst: 'Registered for GST' })
-  await page.getByRole('link', { name: 'Business', exact: true }).click()
+  await openSettings(page, 'Business')
   const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')
   await page.getByLabel('Logo', { exact: true }).setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: pixel })
   await expect(page.getByRole('img', { name: 'Logo' })).toBeVisible()
@@ -115,9 +119,13 @@ test('registering and working in Tamil on a phone, with no English left over', a
   const t = words.ta
   await register(page, { industry: 'மளிகைக் கடை', name: 'அன்னை ஸ்டோர்', language: 'ta' })
   for (const key of ['home', 'users_and_roles', 'activity', 'business', 'modules', 'fields', 'invoice'] as const) {
-    await page.getByRole('button', { name: t.menu }).click()
-    await page.getByRole('link', { name: t[key], exact: true }).click()
-    await expect(page.getByRole('heading', { level: 1, name: key === 'home' ? t.your_setup : t[key] })).toBeVisible()
+    if (key === 'home' || !page.url().includes('/settings/')) {
+      await page.getByRole('button', { name: t.menu }).click()
+      await page.getByRole('link', { name: key === 'home' ? t.home : t.group_settings, exact: true }).click()
+    }
+    // On a phone the settings pages stand in a strip above each other.
+    if (key !== 'home') await page.getByRole('navigation', { name: t.group_settings }).getByRole('link', { name: t[key], exact: true }).click()
+    await expect(page.getByRole('heading', key === 'home' ? { name: t.your_setup } : { level: 1, name: t[key] })).toBeVisible()
     await page.waitForLoadState('networkidle')
     // Words that are the same in Tamil use, and what the test itself typed.
     const english = await page.evaluate(() => (document.querySelector('main')!.innerText.match(/[A-Za-z]{2,}/g) ?? []))

@@ -1,16 +1,17 @@
-import { Button, buttonLook, DataList, Dialog, Field, LoadError, Loading, money, PageTitle, Pager, type PageMeta, Panel, Picker, quantity, Tag, useLanguage } from '@iyanext/ui'
+import { Button, buttonLook, DataList, Dialog, Field, LoadError, Loading, money, PageTitle, Pager, type PageMeta, Panel, Picker, quantity, Tag, useFieldText, useLanguage } from '@iyanext/ui'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { api, read } from '../../api'
 import { useApp } from '../../session'
-import { BackLink, Details, refreshRecords, useAct } from '../../records'
+import { BackLink, Details, KeyFacts, refreshRecords, useAct } from '../../records'
 import { ImagePicker } from '../ImagePicker'
 import type { Party } from '../parties/Parties'
 import { Level, type Product } from './shared'
 
 export function ProductPage() {
-  const { t, language } = useLanguage()
+  const { t, label, language } = useLanguage()
+  const fieldText = useFieldText()
   const { config, can } = useApp()
   const { id } = useParams()
   const navigate = useNavigate()
@@ -24,6 +25,8 @@ export function ProductPage() {
   const p = product.data
   const name = String(p.values.name)
   const unit = p.values.unit as string
+  const price = config.fields.product.find((f) => f.key === 'selling_price')
+  const stocked = p.stock && p.stock.status !== 'service' ? p.stock : null
 
   return (
     <>
@@ -36,13 +39,14 @@ export function ProductPage() {
         </div>
       }>{name} {!p.is_active && <Tag tone="warn">{t('not_sold_now')}</Tag>}</PageTitle>
       <div className="space-y-6">
-        <Panel>
-          <Details fields={config.fields.product.filter((f) => f.key !== 'name')} values={p.values}>
-            {p.stock && p.stock.status !== 'service' && <div><dt className="text-soft">{t('stock')}</dt><dd className="font-medium md:[&>span]:justify-start"><Level level={p.stock} unit={unit} /></dd></div>}
-            {p.stock?.value && p.stock.status !== 'service' && <div><dt className="text-soft">{t('worth')}</dt><dd className="figures font-medium">{money(p.stock.value, language)}</dd></div>}
-          </Details>
+        <Panel className="flex flex-wrap items-center gap-x-10 gap-y-6">
+          {(can('products.edit') || p.has_image) && <ImagePicker large label={t('product_image')} path={`/products/${p.id}/image`} present={p.has_image} version={p.updated_at} disabled={!can('products.edit')} onChanged={refreshRecords} />}
+          <KeyFacts facts={[
+            ...(price ? [{ label: label(price), value: fieldText(price, p.values.selling_price) }] : []),
+            ...(stocked ? [{ label: t('stock'), value: <Level level={stocked} unit={unit} /> }, { label: t('worth'), value: stocked.value && money(stocked.value, language) }] : []),
+          ]} />
         </Panel>
-        {(can('products.edit') || p.has_image) && <Panel><ImagePicker label={t('product_image')} path={`/products/${p.id}/image`} present={p.has_image} version={p.updated_at} disabled={!can('products.edit')} onChanged={refreshRecords} /></Panel>}
+        <Panel><h2 className="mb-4 text-xl">{t('details')}</h2><Details fields={config.fields.product.filter((f) => f.key !== 'name' && f.key !== 'selling_price')} values={p.values} /></Panel>
         {p.suppliers && (can('products.edit') || p.suppliers.length > 0) && <Suppliers key={p.suppliers.map((s) => `${s.supplier_id}${s.supplier_code}`).join()} product={p} />}
         {can('stock.view') && p.stock?.status !== 'service' && <History id={p.id} unit={unit} />}
       </div>

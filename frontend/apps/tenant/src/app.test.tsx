@@ -39,7 +39,10 @@ const open = (path = '/') => render(<QueryClientProvider client={queryClient}><M
 it('leaves out of the menu what has no screen yet', async () => {
   open()
   const menu = (await screen.findAllByRole('navigation'))[0]!
-  expect(within(menu).getByRole('link', { name: 'Fields' })).toBeInTheDocument()
+  expect(within(menu).queryByRole('link', { name: 'Fields' })).toBeNull()
+  await userEvent.click(within(menu).getByRole('link', { name: 'Settings' }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Fields' })).toBeVisible()
+  expect(within(menu).getByRole('link', { name: 'Fields' })).toHaveAttribute('aria-current', 'page')
   expect(screen.queryByText('Not built yet')).toBeNull()
 })
 
@@ -60,7 +63,7 @@ it('shows the notice when a business is suspended while in use', async () => {
   await screen.findByRole('heading', { name: 'Your setup' })
   const suspended = new ApiError('This business is suspended.', 403, 'tenant_suspended', {})
   answers['/auth/me'] = answers['/settings/fields'] = suspended
-  await userEvent.click(screen.getByRole('link', { name: 'Fields' }))
+  await userEvent.click(screen.getByRole('link', { name: 'Settings' }))
   expect(await screen.findByText('This account cannot be opened now')).toBeVisible()
 })
 
@@ -149,4 +152,36 @@ it('asks for a GSTIN only from a GST-registered business, and keeps the state in
   // The server's complaint is about step 1, so that is where the person lands.
   expect(await screen.findByText('Already registered')).toBeVisible()
   expect(post).toHaveBeenCalledWith('/register', expect.objectContaining({ industry: 'any', state_id: 7, gst_status: 'unregistered', invoice_start: 1, prices_include_tax: false }))
+})
+
+const stock = (rows: [string, string, 'low' | 'out'][], more: object = {}) => ({ data: rows.map(([name, quantity, status], id) => ({ id, name, code: null, unit: 'Kg', quantity, status, min_stock: '5' })), meta: { page: 1, pages: 1, total: rows.length, ...more } })
+const shop = (permissions: string[]) => ({ ...config, permissions, menu: [...config.menu, { screen: 'stock', label: 'Stock', label_ta: 'இருப்பு', group: 'stock', icon: 'boxes' }] })
+
+it('shows what is short on Home, each product once, with the figures the server gave', async () => {
+  answers['/tenant/config'] = shop(['stock.view', 'stock.approve'])
+  const get = vi.mocked(api.get)
+  const usual = get.getMockImplementation()!
+  get.mockImplementation(async (path: string, options?: { params?: unknown }) => {
+    if (path === '/stock/adjustments') return { data: stock([], { total: 3 }) }
+    if (path !== '/stock') return usual(path)
+    // The server counts what is out as low too.
+    const answer = { low: stock([['Dal', '2', 'low'], ['Sugar', '0', 'out']]), out: stock([['Sugar', '0', 'out']]) }[(options?.params as { status?: string }).status ?? '']
+    return { data: answer ?? stock([], { total: 40, total_value: '1250.50' }) }
+  })
+  open()
+  const figures = await screen.findByRole('region', { name: 'Stock' })
+  expect(figures).toHaveTextContent('Stock value₹1,250.50')
+  expect(figures).toHaveTextContent('Out of stock1')
+  expect(figures).toHaveTextContent('Low or out of stock2')
+  expect(figures).toHaveTextContent('To approve3')
+  const names = screen.getAllByText(/^(Dal|Sugar)$/).map((n) => n.textContent)
+  expect(names).toEqual(['Sugar', 'Dal'])
+})
+
+it('asks nothing about stock for someone who may not see it', async () => {
+  answers['/tenant/config'] = shop([])
+  open()
+  expect(await screen.findByRole('heading', { name: 'Your setup' })).toBeVisible()
+  expect(vi.mocked(api.get).mock.calls.map(([path]) => path).filter((path) => path.startsWith('/stock'))).toEqual([])
+  expect(screen.queryByRole('region', { name: 'Quick actions' })).toBeNull()
 })

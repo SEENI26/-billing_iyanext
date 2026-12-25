@@ -63,7 +63,7 @@ export function Picker<T extends { id: number }>({ label, hint, error, search, o
         )}
       </Field>
       {fresh && (
-        <div className="absolute inset-x-0 top-full z-10 mt-1 max-h-72 overflow-y-auto rounded-control border border-rule bg-white shadow-lg">
+        <div className="absolute inset-x-0 top-full z-10 mt-1 max-h-72 overflow-y-auto rounded-control border border-rule bg-white shadow-lift">
           <ul id={list} role="listbox" aria-label={label}>
             {found.items.map((item, i) => (
               <li key={item.id} id={`${list}-${item.id}`} role="option" aria-selected={i === active} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(item)} onMouseEnter={() => setActive(i)}

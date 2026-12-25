@@ -22,7 +22,7 @@ export default function Modules() {
       {[...new Set(optional.map((m) => m.group))].map((group) => (
         <section key={group} className="mb-8">
           <h2 className="mb-2 text-xl">{t(`module_group_${group}`)}</h2>
-          <ul className="divide-y divide-rule rounded-control bg-white">
+          <ul className="card divide-y divide-rule">
             {optional.filter((m) => m.group === group).map((m) => (
               <li key={m.key} className="flex items-start justify-between gap-4 p-4 sm:px-6">
                 <div className="min-w-0">
@@ -37,8 +37,8 @@ export default function Modules() {
           </ul>
         </section>
       ))}
-      <h2 className="mb-1 text-xl">{t('always_on')}</h2>
-      <p>{core.map(named).join(', ')}</p>
+      <h2 className="mb-2 text-xl">{t('always_on')}</h2>
+      <ul className="flex flex-wrap gap-2">{core.map((m) => <li key={m.key} className="rounded-full border border-rule bg-white px-3 py-1">{named(m)}</li>)}</ul>
     </>
   )
 }

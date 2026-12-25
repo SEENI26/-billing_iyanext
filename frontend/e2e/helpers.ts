@@ -56,3 +56,10 @@ export const send = <T = { id: number }>(page: Page, method: 'POST' | 'PUT', pat
   if (!reply.ok) throw new Error(`${path}: ${reply.status} ${await reply.text()}`)
   return (await reply.json()).data
 }, { method, path, body }) as Promise<T>
+
+/** Opens one of the settings pages from the side menu. */
+export async function openSettings(page: Page, name: string) {
+  const menu = page.getByRole('navigation', { name: 'Menu' })
+  await menu.getByRole('link', { name: 'Settings', exact: true }).click()
+  await menu.getByRole('link', { name, exact: true }).click()
+}
