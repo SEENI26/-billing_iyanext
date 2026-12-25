@@ -41,16 +41,20 @@ export function Setup() {
 function Frame({ b, step, children }: { b: Detail | null; step: StepKey; children: ReactNode }) {
   const done = (key: StepKey) => b !== null && (key === 'business' || (key !== 'review' && !b.checklist![key] && (key !== 'modules' || b.industry !== null)))
   const at = STEPS.findIndex(([key]) => key === step)
+  const later = b && <Link to={`/businesses/${b.id}`} className="shrink-0 py-2 text-carbon underline decoration-carbon/40 underline-offset-4 hover:decoration-carbon">Finish later</Link>
   return (
     <>
-      <PageTitle about={ABOUT[step]} action={b && <Link to={`/businesses/${b.id}`} className={buttonLook('plain')}>Finish later</Link>}>{b ? `Set up ${b.business_name}` : 'New business'}</PageTitle>
+      <PageTitle about={ABOUT[step]}>{b ? `Set up ${b.business_name}` : 'New business'}</PageTitle>
       <nav aria-label="Steps" className="mb-6">
-        <p className="mb-2 text-soft sm:hidden">Step {at + 1} of {STEPS.length}</p>
-        <ol className="flex gap-1 overflow-x-auto border-b border-rule">{STEPS.map(([key, name], i) => {
+        <div className="mb-2 flex items-center justify-between gap-4 sm:hidden"><p className="text-soft">Step {at + 1} of {STEPS.length}</p>{b && later}</div>
+        <div className="flex items-center justify-between gap-4 border-b border-rule">
+        <ol className="flex min-w-0 gap-1 overflow-x-auto">{STEPS.map(([key, name], i) => {
           const inside = <><span aria-hidden className={`figures grid size-6 shrink-0 place-items-center rounded-full text-[0.85rem] font-bold ${done(key) ? 'bg-good text-white' : key === step ? 'bg-carbon text-white' : 'bg-carbon-wash text-carbon'}`}>{done(key) ? <Tick size={14} strokeWidth={3} /> : i + 1}</span>{name}{done(key) && <span className="sr-only"> (done)</span>}</>
           const look = `flex min-h-11 shrink-0 items-center gap-2 border-b-[3px] px-3 ${key === step ? 'border-carbon font-semibold text-ink' : 'border-transparent text-soft'}`
           return <li key={key}>{b ? <Link to={`/businesses/${b.id}/setup/${key}`} aria-current={key === step ? 'step' : undefined} className={`${look} hover:text-ink`}>{inside}</Link> : <span aria-current={key === step ? 'step' : undefined} className={look}>{inside}</span>}</li>
         })}</ol>
+        {b && <span className="hidden sm:block">{later}</span>}
+        </div>
       </nav>
       {children}
     </>
@@ -162,9 +166,9 @@ function Review({ b }: { b: Detail }) {
       {b.status === 'pending' && missing.length === 0 && <Notice>Everything is filled in. This business is waiting for activation.</Notice>}
       {missing.length > 0 && <Notice tone="warn"><p className="font-semibold">Before it can be activated:</p><ul className="mt-1">{missing.map(([key]) => <li key={key}><Link className="underline underline-offset-4" to={`/businesses/${b.id}/setup/${key}`}>{b.checklist![key as Step]}</Link></li>)}</ul></Notice>}
       <div className="grid gap-4 lg:grid-cols-2">{parts.map(([key, name, rows]) => (
-        <Panel key={key} className="border border-rule">
+        <Panel key={key} className={`border border-rule ${key === 'subscription' ? 'lg:col-span-2' : ''}`}>
           <div className="mb-3 flex items-center justify-between gap-3"><h2 className="text-lg">{name}</h2><Link to={`/businesses/${b.id}/setup/${key}`} aria-label={`Change ${name}`} className="py-2 text-carbon underline underline-offset-4">Change</Link></div>
-          <dl className="space-y-2.5">{rows.map(([k, value]) => <div key={k} className="grid grid-cols-[7.5rem_1fr] gap-3"><dt className="text-soft">{k}</dt><dd className="figures min-w-0 break-words">{value}</dd></div>)}</dl>
+          <dl className={`gap-x-8 gap-y-2.5 ${key === 'subscription' ? 'grid lg:grid-cols-2' : 'space-y-2.5'}`}>{rows.map(([k, value]) => <div key={k} className="grid grid-cols-[7.5rem_1fr] gap-3"><dt className="text-soft">{k}</dt><dd className="figures min-w-0 break-words">{value}</dd></div>)}</dl>
         </Panel>
       ))}</div>
       <div className="flex flex-wrap items-center gap-3">
