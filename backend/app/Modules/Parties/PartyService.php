@@ -10,6 +10,8 @@ use App\Modules\IndustryConfig\AttributeValidator;
 use App\Modules\IndustryConfig\EntityFields;
 use App\Modules\Parties\Models\Customer;
 use App\Modules\Parties\Models\Supplier;
+use App\Modules\Subscription\Limit;
+use App\Modules\Subscription\LimitGuard;
 use App\Support\InUse;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +24,7 @@ class PartyService
 
     private const SEARCH_LENGTH = 700;
 
-    public function __construct(private EntityFields $fields, private AttributeValidator $validator, private AuditLogger $audit) {}
+    public function __construct(private EntityFields $fields, private AttributeValidator $validator, private AuditLogger $audit, private LimitGuard $limits) {}
 
     /** Checks the values without saving anything. */
     public function check(string $entity, ?Model $party, array $input, User $by): array
@@ -56,6 +58,9 @@ class PartyService
         $values = $this->check($entity, $party, $input, $by);
 
         return DB::transaction(function () use ($entity, $party, $values) {
+            if (! $party && $entity === 'customer') {
+                $this->limits->mustAllow(Limit::Customers);
+            }
             $party = $party ? $party->newQuery()->lockForUpdate()->findOrFail($party->getKey()) : new (self::MODELS[$entity]);
             $all = $this->fields->all($entity);
             $before = $party->exists ? $this->fields->values($all, $party) : [];

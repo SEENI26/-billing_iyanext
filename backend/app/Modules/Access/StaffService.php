@@ -8,7 +8,8 @@ use App\Modules\Identity\IdentityLookup;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\PersonDetails;
 use App\Modules\Identity\SessionManager;
-use App\Modules\IndustryConfig\Models\Plan;
+use App\Modules\Subscription\Limit;
+use App\Modules\Subscription\LimitGuard;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\TenantContext;
 use App\Support\ApiProblem;
@@ -21,14 +22,14 @@ use Illuminate\Validation\ValidationException;
 /** The people of one business. Without an actor, a platform administrator is acting, who may do all of it. */
 class StaffService
 {
-    public function __construct(private TenantContext $context, private PermissionChecker $checker, private AuditLogger $audit, private SessionManager $sessions, private IdentityLookup $identity) {}
+    public function __construct(private TenantContext $context, private PermissionChecker $checker, private AuditLogger $audit, private SessionManager $sessions, private IdentityLookup $identity, private LimitGuard $limits) {}
 
     public function add(?User $actor, array $data): User
     {
         return $this->transaction(function () use ($actor, $data) {
             $role = Role::findOrFail($data['role_id']);
             $this->mustBeAbleToGive($actor, $role);
-            $this->mustHaveRoom();
+            $this->limits->mustAllow(Limit::Users);
 
             $user = User::create($data + ['must_change_password' => true]);
             $user->roles()->attach($role);
@@ -54,7 +55,7 @@ class StaffService
                 throw new ApiProblem('last_owner', __('A business must always have at least one active owner.'));
             }
             if (($data['is_active'] ?? false) && ! $user->is_active) {
-                $this->mustHaveRoom();
+                $this->limits->mustAllow(Limit::Users);
             }
 
             $before = $user->only([...PersonDetails::FIELDS, 'is_active']);
@@ -145,15 +146,6 @@ class StaffService
     {
         if ($this->identity->isShared($user)) {
             throw new ApiProblem('person_is_shared', __('This person also works in another business, so only they can change their name and sign-in details.'));
-        }
-    }
-
-    private function mustHaveRoom(): void
-    {
-        $limit = Plan::findOrFail($this->context->get()->plan_id)->user_limit;
-
-        if ($limit !== null && User::active()->count() >= $limit) {
-            throw new ApiProblem('user_limit_reached', __('Your plan allows :limit active users.', ['limit' => $limit]));
         }
     }
 

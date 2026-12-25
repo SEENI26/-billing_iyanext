@@ -18,8 +18,9 @@ class RegisterController
 
         Auth::guard('web')->login($owner);
         $request->session()->regenerate();
-        $logins->record($owner, $identity->businessesOf($owner)->first(), 'success', $request);
+        $businesses = $identity->businessesOf($owner);
+        $logins->record($owner, $businesses->first(), 'success', $request);
 
-        return new JsonResponse(['data' => UserPayload::for($owner)], 201);
+        return new JsonResponse(['data' => UserPayload::for($owner, $businesses, $businesses->first())], 201);
     }
 }

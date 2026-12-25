@@ -5,6 +5,7 @@ namespace App\Modules\Identity\Http;
 use App\Modules\Identity\IdentityLookup;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\SessionManager;
+use App\Modules\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
@@ -42,13 +43,13 @@ class PasswordController
         return new JsonResponse(['message' => __('Your password has been changed. Please sign in.')]);
     }
 
-    public function change(Request $request): JsonResponse
+    public function change(Request $request, TenantContext $context): JsonResponse
     {
         $data = $request->validate(['current_password' => ['required', 'current_password:web'], 'password' => ['required', 'confirmed', 'different:current_password', PasswordRule::defaults()]]);
         $this->store($request->user(), $data['password']);
         $this->sessions->endAll($request->user(), exceptId: $request->session()->getId());
 
-        return new JsonResponse(['data' => UserPayload::for($request->user())]);
+        return new JsonResponse(['data' => UserPayload::for($request->user(), $this->identity->businessesOf($request->user()), $context->get())]);
     }
 
     private function store(User $user, string $password): void

@@ -70,7 +70,7 @@ it('drops a module the plan leaves out, and one switched off for everyone', func
 
     $basic = Plan::create(['key' => 'basic', 'name' => 'Basic', 'includes_all_modules' => false]);
     $basic->modules()->attach(Module::where('key', 'tech_specs')->value('id'));
-    $tenant->update(['plan_id' => $basic->id, 'config_version' => 2]);
+    subscribe($tenant, ['plan_id' => $basic->id]);
     expect($resolver->for($tenant)->modules)->toContain('tech_specs', 'sales')->not->toContain('installation');
 });
 

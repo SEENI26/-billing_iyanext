@@ -3,6 +3,7 @@
 namespace App\Modules\Tenancy\Http;
 
 use App\Modules\Audit\AuditLogger;
+use App\Modules\Subscription\LimitGuard;
 use App\Modules\Tenancy\TenantContext;
 use App\Support\ImageRedraw;
 use Illuminate\Http\JsonResponse;
@@ -16,7 +17,7 @@ class BusinessImageController
 {
     private const MAX_SIDE = 800;
 
-    public function __construct(private TenantContext $context, private AuditLogger $audit) {}
+    public function __construct(private TenantContext $context, private AuditLogger $audit, private LimitGuard $limits) {}
 
     public function show(string $kind): StreamedResponse
     {
@@ -32,7 +33,9 @@ class BusinessImageController
 
         $tenant = $this->context->get();
         $path = "tenants/{$tenant->id}/$kind-".Str::random(20).'.png';
-        Storage::disk('local')->put($path, ImageRedraw::png($request->file('image')->getContent(), self::MAX_SIDE));
+        $png = ImageRedraw::png($request->file('image')->getContent(), self::MAX_SIDE);
+        $this->limits->mustHaveSpace(strlen($png));
+        Storage::disk('local')->put($path, $png);
         $this->replace($kind, $path);
 
         return new JsonResponse(null, 204);

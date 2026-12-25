@@ -5,6 +5,8 @@ use App\Modules\Identity\IdentityLookup;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\RegistrationService;
 use App\Modules\IndustryConfig\Models\State;
+use App\Modules\Subscription\Models\Subscription;
+use App\Modules\Subscription\SubscriptionService;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -20,11 +22,20 @@ function makeTenant(array $overrides = []): Tenant
     DB::table('plans')->insertOrIgnore(['id' => 1, 'key' => 'standard', 'name' => 'Standard', 'is_default' => true]);
     DB::table('industries')->insertOrIgnore(['id' => 1, 'key' => 'test-industry', 'name' => 'Test', 'name_ta' => 'சோதனை']);
 
-    return Tenant::create($overrides + [
+    $tenant = Tenant::create($overrides + [
         'business_name' => 'Test '.uniqid(), 'owner_name' => 'Owner', 'mobile' => '9876543210', 'email' => 'owner@example.test',
         'address' => '1 Main Road', 'state_id' => 33, 'district' => 'Madurai', 'pin_code' => '625001',
-        'industry_id' => 1, 'plan_id' => 1, 'gst_status' => 'unregistered', 'status' => 'trial',
+        'industry_id' => 1, 'gst_status' => 'unregistered', 'status' => 'active',
     ]);
+    subscribe($tenant, ['plan_id' => 1, 'starts_on' => '2020-01-01']);
+
+    return $tenant;
+}
+
+/** Changes the business's current subscription, or gives it its first. */
+function subscribe(Tenant $tenant, array $data): Subscription
+{
+    return app(SubscriptionService::class)->set($tenant, $data);
 }
 
 function asTenant(Tenant $tenant, Closure $callback): mixed

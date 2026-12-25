@@ -1,6 +1,6 @@
 <?php
 
-/* One person of StockRaceTest: takes one of each product. Arguments: business, source, products. */
+/* One person of RaceTest: takes one of each product. Arguments: business, source, products. */
 
 use App\Modules\Stock\MovementKind;
 use App\Modules\Stock\StockService;

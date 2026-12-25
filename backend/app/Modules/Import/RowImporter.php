@@ -9,6 +9,7 @@ use App\Modules\Identity\Support\Gstin;
 use App\Modules\Identity\Support\IndianMobile;
 use App\Modules\IndustryConfig\EntityFields;
 use App\Modules\Parties\PartyService;
+use App\Support\ApiProblem;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -151,6 +152,9 @@ class RowImporter
             $do();
 
             return [];
+        } catch (ApiProblem $e) {
+            // The subscription is full: this row and those after it stay out of it.
+            return [$e->getMessage()];
         } catch (ValidationException $e) {
             $labels = array_column($this->fields->all(self::KINDS[$kind][0]), null, 'key');
             $problems = [];

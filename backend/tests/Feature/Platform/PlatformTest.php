@@ -86,7 +86,7 @@ it('makes the authenticator compulsory in production', function () {
 it('shows only profile, status, plan and counts in the list', function () {
     ($this->asAdmin)();
     $row = $this->getJson('/api/v1/platform/businesses?q='.urlencode($this->tenant->public_code))->assertOk()->assertJsonCount(1, 'data')->json('data.0');
-    expect(array_keys($row))->toEqualCanonicalizing(['id', 'public_code', 'business_name', 'owner_name', 'mobile', 'email', 'district', 'status', 'trial_ends_at', 'created_at', 'industry', 'plan', 'users_count']);
+    expect(array_keys($row))->toEqualCanonicalizing(['id', 'public_code', 'business_name', 'owner_name', 'mobile', 'email', 'district', 'status', 'created_via', 'created_at', 'state', 'ends_on', 'industry', 'plan', 'users_count', 'modules_count', 'business_code']);
     $this->getJson('/api/v1/platform/overview')->assertOk()->assertJsonPath('data.total', 1)->assertJsonCount(30, 'data.sign_ups')->assertJsonPath('data.sign_ups.29.total', 1);
     $this->getJson($this->url)->assertOk()->assertJsonPath('data.users_count', 1);
 });
@@ -121,7 +121,7 @@ it('limits a business to its plan and keeps one default plan', function () {
     $id = $this->postJson('/api/v1/platform/plans', $plan)->assertCreated()->json('data.id');
     $this->putJson("$this->url/plan", ['plan_id' => $id])->assertNoContent();
     expect(collect($this->getJson($this->url)->json('data.modules'))->firstWhere('key', 'medicine')['working'])->toBeFalse();
-    $standard = $this->tenant->plan_id;
+    $standard = DB::table('plans')->where('key', 'standard')->value('id');
     $this->putJson("/api/v1/platform/plans/$standard", ['name' => 'Standard', 'is_default' => false] + $plan)->assertUnprocessable();
     $this->putJson("/api/v1/platform/plans/$id", ['is_default' => true] + $plan)->assertOk();
     expect(DB::table('plans')->where('is_default', true)->pluck('id')->all())->toBe([$id]);

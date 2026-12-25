@@ -2,6 +2,8 @@
 
 namespace App\Modules\Import;
 
+use App\Modules\Tenancy\BusinessAccess;
+use App\Modules\Tenancy\TenantContext;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Auth;
@@ -21,8 +23,14 @@ class ProcessImport implements ShouldQueue
 
     public function __construct(private int $id) {}
 
-    public function handle(ImportService $imports): void
+    public function handle(ImportService $imports, BusinessAccess $access, TenantContext $context): void
     {
+        if ($access->problem($context->get())) {
+            // The business was shut while the file waited its turn.
+            $this->failed(null);
+
+            return;
+        }
         $by = ImportRun::findOrFail($this->id)->user;
         $guard = Auth::guard('web');
         $before = [$guard->hasUser() ? $guard->user() : null, app()->getLocale()];

@@ -2,15 +2,12 @@
 
 namespace App\Modules\Tenancy;
 
+/** What a person decided. Whether the subscription has run out is worked out by BusinessAccess. */
 enum TenantStatus: string
 {
-    case Trial = 'trial';
+    case Draft = 'draft';
+    case Pending = 'pending';
     case Active = 'active';
     case Suspended = 'suspended';
-    case Cancelled = 'cancelled';
-
-    public function canUseApp(): bool
-    {
-        return $this === self::Trial || $this === self::Active;
-    }
+    case Archived = 'archived';
 }

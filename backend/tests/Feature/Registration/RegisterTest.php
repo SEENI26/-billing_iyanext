@@ -7,6 +7,8 @@ use App\Modules\IndustryConfig\ConfigResolver;
 use App\Modules\IndustryConfig\Models\Industry;
 use App\Modules\IndustryConfig\Models\Module;
 use App\Modules\IndustryConfig\Models\State;
+use App\Modules\Subscription\SubscriptionService;
+use App\Modules\Tenancy\BusinessAccess;
 use App\Modules\Tenancy\Models\Tenant;
 use Database\Seeders\CatalogueSeeder;
 use Illuminate\Auth\Notifications\VerifyEmail;
@@ -21,7 +23,7 @@ it('registers a business and signs its owner in', function () {
     $this->postJson('/api/v1/register', registration())->assertCreated()->assertJsonPath('data.email', 'kavitha@shop.test')->assertJsonPath('data.mobile', '9876543210');
 
     $tenant = Tenant::sole();
-    expect($tenant->status->value)->toBe('trial')->and($tenant->trial_ends_at->toDateString())->toBe(now()->addDays(14)->toDateString());
+    expect(app(BusinessAccess::class)->state($tenant))->toBe('trial')->and(app(SubscriptionService::class)->current($tenant)->trial_ends_on)->toBe(now('Asia/Kolkata')->addDays(14)->toDateString());
     $this->getJson('/api/v1/tenant/config')->assertOk()->assertJsonPath('data.business.name', 'Sri Murugan Stores')->assertJsonFragment(['screen' => 'settings.users']);
     asTenant($tenant, fn () => Notification::assertSentTo(User::sole(), VerifyEmail::class));
 });

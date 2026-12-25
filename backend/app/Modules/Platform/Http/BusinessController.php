@@ -7,59 +7,75 @@ use App\Modules\Identity\Models\User;
 use App\Modules\IndustryConfig\Catalogue;
 use App\Modules\IndustryConfig\ConfigResolver;
 use App\Modules\IndustryConfig\Models\Industry;
-use App\Modules\IndustryConfig\Models\Plan;
+use App\Modules\IndustryConfig\Models\Module;
 use App\Modules\IndustryConfig\Models\State;
 use App\Modules\IndustryConfig\Models\TenantModule;
 use App\Modules\IndustryConfig\TenantConfigurator;
+use App\Modules\Platform\BusinessQuery;
 use App\Modules\Platform\PlatformAudit;
+use App\Modules\Platform\PlatformSettings;
+use App\Modules\Subscription\SubscriptionService;
+use App\Modules\Tenancy\BusinessAccess;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Modules\Tenancy\TenantContext;
 use App\Modules\Tenancy\TenantScope;
 use App\Modules\Tenancy\TenantStatus;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 
 class BusinessController
 {
-    private const LISTED = ['id', 'public_code', 'business_name', 'owner_name', 'mobile', 'email', 'district', 'status', 'trial_ends_at', 'created_at'];
+    private const LISTED = ['id', 'public_code', 'business_code', 'business_name', 'owner_name', 'mobile', 'email', 'district', 'status', 'created_via', 'created_at'];
 
-    public function __construct(private PlatformAudit $audit, private TenantConfigurator $configurator, private TenantContext $context) {}
+    public function __construct(private PlatformAudit $audit, private TenantConfigurator $configurator, private TenantContext $context, private SubscriptionService $subscriptions, private BusinessAccess $access) {}
 
-    public function overview(): JsonResponse
+    public function overview(PlatformSettings $settings): JsonResponse
     {
         $since = now()->subDays(29)->startOfDay();
         $byDay = Tenant::where('created_at', '>=', $since)->selectRaw('date(created_at) as day, count(*) as total')->groupBy('day')->pluck('total', 'day');
-        $byIndustry = Tenant::selectRaw('industry_id, count(*) as total')->groupBy('industry_id')->pluck('total', 'industry_id');
-        $statuses = Tenant::toBase()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+        $byIndustry = Tenant::whereNotNull('industry_id')->selectRaw('industry_id, count(*) as total')->groupBy('industry_id')->pluck('total', 'industry_id');
+        $ending = $settings->get('expiry_warning_days');
 
         return new JsonResponse(['data' => [
-            'statuses' => array_map(fn (TenantStatus $s) => ['status' => $s->value, 'total' => $statuses[$s->value] ?? 0], TenantStatus::cases()),
-            'total' => $statuses->sum(),
-            'trials_ending_soon' => Tenant::where('status', TenantStatus::Trial)->whereBetween('trial_ends_at', [now(), now()->addDays(7)])->count(),
+            'states' => array_map(fn (string $state) => ['state' => $state, 'total' => BusinessQuery::inState(BusinessQuery::base(), $state)->count()], BusinessAccess::STATES),
+            'total' => Tenant::count(),
+            'ending_soon' => ['days' => $ending, 'total' => BusinessQuery::endingWithin(BusinessQuery::base(), $ending)->count()],
             'sign_ups' => array_map(fn ($i) => ['date' => $d = $since->copy()->addDays($i)->toDateString(), 'total' => $byDay[$d] ?? 0], range(0, 29)),
             'industries' => Industry::whereIn('id', $byIndustry->keys())->get()->map(fn ($i) => $i->only(['key', 'name']) + ['total' => $byIndustry[$i->id]])->sortByDesc('total')->values(),
         ]]);
     }
 
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, PlatformSettings $settings): JsonResponse
     {
-        $f = $request->validate(['q' => ['sometimes', 'nullable', 'string', 'max:100'], 'status' => ['sometimes', Rule::enum(TenantStatus::class)], 'industry_id' => ['sometimes', 'integer'], 'plan_id' => ['sometimes', 'integer']]);
+        $f = $request->validate([
+            'q' => ['sometimes', 'nullable', 'string', 'max:100'], 'state' => ['sometimes', Rule::in([...BusinessAccess::STATES, 'ending_soon'])],
+            'industry_id' => ['sometimes', 'integer'], 'plan_id' => ['sometimes', 'integer'],
+        ]);
         $like = '%'.addcslashes($f['q'] ?? '', '%_\\').'%';
-        $page = Tenant::query()
-            ->when($f['q'] ?? null, fn ($q) => $q->where(fn ($q) => $q->whereLike('business_name', $like)->orWhereLike('owner_name', $like)->orWhereLike('mobile', $like)->orWhereLike('email', $like)->orWhereLike('public_code', $like)))
-            ->when($f['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
-            ->when($f['industry_id'] ?? null, fn ($q, $v) => $q->where('industry_id', $v))
-            ->when($f['plan_id'] ?? null, fn ($q, $v) => $q->where('plan_id', $v))
-            ->latest('id')->paginate(25);
+        $page = BusinessQuery::base()
+            ->when($f['q'] ?? null, fn ($q) => $q->where(function ($q) use ($like) {
+                foreach (['business_name', 'business_code', 'public_code', 'owner_name', 'mobile', 'email', 'gstin'] as $column) {
+                    $q->orWhereLike("tenants.$column", $like);
+                }
+            }))
+            ->when($f['state'] ?? null, fn ($q, $state) => $state === 'ending_soon' ? BusinessQuery::endingWithin($q, $settings->get('expiry_warning_days')) : BusinessQuery::inState($q, $state))
+            ->when($f['industry_id'] ?? null, fn ($q, $v) => $q->where('tenants.industry_id', $v))
+            ->when($f['plan_id'] ?? null, fn ($q, $v) => $q->where('s.plan_id', $v))
+            ->latest('tenants.id')->paginate(25);
 
-        $users = Membership::withoutGlobalScope(TenantScope::class)->whereIn('tenant_id', $page->pluck('id'))->selectRaw('tenant_id, count(*) as total')->groupBy('tenant_id')->pluck('total', 'tenant_id');
+        $ids = $page->pluck('id');
+        $count = fn ($query) => $query->whereIn('tenant_id', $ids)->selectRaw('tenant_id, count(*) as total')->groupBy('tenant_id')->pluck('total', 'tenant_id');
+        $users = $count(Membership::withoutGlobalScope(TenantScope::class)->where('status', 'active'));
+        $modules = $count(TenantModule::withoutGlobalScope(TenantScope::class)->where('enabled', true));
+        $core = Module::where('is_core', true)->where('is_active', true)->count();
         $industries = Industry::pluck('name', 'id');
-        $plans = Plan::pluck('name', 'id');
 
         return new JsonResponse([
-            'data' => $page->getCollection()->map(fn (Tenant $t) => $t->only(self::LISTED) + ['industry' => $industries[$t->industry_id], 'plan' => $plans[$t->plan_id], 'users_count' => $users[$t->id] ?? 0]),
+            'data' => $page->getCollection()->map(fn (Tenant $t) => $t->only(self::LISTED) + [
+                'state' => $this->access->state($t), 'industry' => $industries[$t->industry_id] ?? null, 'plan' => $t->plan_name,
+                'ends_on' => $t->ends_on ?? $t->trial_ends_on, 'users_count' => $users[$t->id] ?? 0, 'modules_count' => $core + ($modules[$t->id] ?? 0),
+            ]),
             'meta' => ['page' => $page->currentPage(), 'pages' => $page->lastPage(), 'total' => $page->total()],
         ]);
     }
@@ -69,10 +85,10 @@ class BusinessController
         $offered = $this->context->run($business, fn () => TenantModule::all()->keyBy('module_id'));
         $on = $resolver->for($business)->modules;
 
-        return new JsonResponse(['data' => $business->only([...self::LISTED, 'address', 'pin_code', 'gst_status', 'gstin', 'plan_id', 'suspended_at', 'suspension_reason', 'support_access_enabled']) + [
+        return new JsonResponse(['data' => $business->only([...self::LISTED, 'address', 'pin_code', 'gst_status', 'gstin', 'suspended_at', 'suspension_reason', 'support_access_enabled']) + [
             'state' => State::find($business->state_id)->name,
             'industry' => Industry::find($business->industry_id)->only(['id', 'name']),
-            'plan' => Plan::find($business->plan_id)->only(['id', 'name', 'user_limit']),
+            'plan' => $this->subscriptions->current($business)?->plan->only(['id', 'name']),
             'users_count' => $this->context->run($business, fn () => User::count()),
             'modules' => array_values(array_map(fn ($m) => array_intersect_key($m, array_flip(['key', 'name', 'group', 'is_core', 'is_active'])) + [
                 'chosen' => $m['is_core'] || (bool) $offered->get($m['id'])?->enabled, 'offered' => $m['is_core'] || $offered->has($m['id']), 'working' => in_array($m['key'], $on, true),
@@ -96,14 +112,18 @@ class BusinessController
     {
         $until = $request->validate(['until' => ['required', 'date_format:Y-m-d', 'after:today', 'before:+1 year']])['until'];
 
-        return $this->change($business, 'business.trial_extended', ['status' => TenantStatus::Trial->value, 'trial_ends_at' => Carbon::parse($until)->endOfDay()->toDateTimeString(), 'suspended_at' => null, 'suspension_reason' => null]);
+        $this->audit->onBusiness($business, 'business.trial_extended', ['ends_on' => $until], fn () => $this->subscriptions->set($business, ['ends_on' => $until]));
+
+        return new JsonResponse(null, 204);
     }
 
     public function plan(Request $request, Tenant $business): JsonResponse
     {
         $id = $request->validate(['plan_id' => ['required', 'integer', Rule::exists('plans', 'id')->where('is_active', true)]])['plan_id'];
 
-        return $this->change($business, 'business.plan_changed', ['plan_id' => $id]);
+        $this->audit->onBusiness($business, 'business.plan_changed', ['plan_id' => $id], fn () => $this->subscriptions->set($business, ['plan_id' => $id]));
+
+        return new JsonResponse(null, 204);
     }
 
     public function module(Request $request, Tenant $business, string $module): JsonResponse

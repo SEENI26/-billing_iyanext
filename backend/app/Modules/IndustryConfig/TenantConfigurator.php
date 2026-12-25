@@ -4,6 +4,7 @@ namespace App\Modules\IndustryConfig;
 
 use App\Modules\Audit\AuditLogger;
 use App\Modules\IndustryConfig\Models\TenantModule;
+use App\Modules\Subscription\Models\Subscription;
 use App\Modules\Tenancy\TenantContext;
 use App\Support\ApiProblem;
 use Illuminate\Support\Facades\DB;
@@ -40,7 +41,8 @@ class TenantConfigurator
 
     private function turnOn(array $module, array $modules, string $by): void
     {
-        $plan = $this->catalogue->planModules($this->context->get()->plan_id);
+        $planId = Subscription::where('is_current', true)->value('plan_id');
+        $plan = $planId ? $this->catalogue->planModules($planId) : null;
 
         if (! $module['is_core'] && $plan !== null && ! in_array($module['key'], $plan, true)) {
             throw new ApiProblem('module_not_in_plan', __(':module is not part of your plan.', ['module' => $this->name($module)]));

@@ -5,7 +5,6 @@ use App\Modules\Access\PermissionChecker;
 use App\Modules\Audit\Models\AuditLog;
 use App\Modules\Identity\Models\Session;
 use App\Modules\Identity\Models\User;
-use App\Modules\IndustryConfig\Models\Plan;
 use Database\Seeders\CatalogueSeeder;
 
 beforeEach(function () {
@@ -100,7 +99,7 @@ it('ends sessions on deactivation and honours the plan\'s user limit', function 
     $this->patchJson("/api/v1/staff/{$cashier->id}", ['is_active' => false])->assertOk();
     expect(Session::count())->toBe(0);
 
-    Plan::query()->update(['user_limit' => 1]);
+    subscribe($this->tenant, ['limits' => ['users' => 1]]);
     $this->patchJson("/api/v1/staff/{$cashier->id}", ['is_active' => true])->assertUnprocessable()->assertJsonPath('code', 'user_limit_reached');
     $this->postJson('/api/v1/staff', ['name' => 'X', 'email' => 'x@x.test', 'password' => 'Temp1234', 'role_id' => ($this->role)('cashier')->id])->assertUnprocessable();
 });

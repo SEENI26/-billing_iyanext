@@ -59,15 +59,15 @@ it('ends an open session when the person is deactivated', function () {
     $this->getJson('/api/v1/auth/me')->assertUnauthorized();
 });
 
-it('stops an open session when the business is suspended or its trial ends', function (array $change, string $code) {
+it('stops an open session when the business is suspended or its trial ends', function (Closure $change, string $code) {
     ($this->login)('owner@shop.test')->assertOk();
-    $this->tenant->update($change);
+    $change($this->tenant);
     ($this->fresh)();
     $this->getJson('/api/v1/auth/me')->assertForbidden()->assertJsonPath('code', $code);
     $this->postJson('/api/v1/auth/logout')->assertNoContent();
 })->with([
-    'suspended' => [['status' => TenantStatus::Suspended], 'tenant_suspended'],
-    'trial ended' => [['trial_ends_at' => '2020-01-01'], 'trial_ended'],
+    'suspended' => [fn ($t) => $t->update(['status' => TenantStatus::Suspended]), 'tenant_suspended'],
+    'trial ended' => [fn ($t) => subscribe($t, ['starts_on' => '2020-01-01', 'trial_days' => 14]), 'trial_ended'],
 ]);
 
 it('lists and ends only a person\'s own sessions', function () {
